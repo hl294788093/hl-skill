@@ -2,7 +2,7 @@
 name: hl-init
 description: >-
   为当前项目初始化或无损接入 HL 轻量工作流骨架（生成/合并 AGENTS.md、更新 .gitignore、
-  预建 docs/GLOSSARY.md、docs/adr/ 与 .scratch/）。
+  预建 GLOSSARY.md、docs/adr/ 与 .scratch/）。
   仅在用户显式调用 /hl-init 或明确要求初始化 HL 工作流时使用，切勿在日常开发中自动触发。
 ---
 
@@ -18,7 +18,7 @@ description: >-
 ### 2. 生成或无损合并 `AGENTS.md`
 - **若根目录无 `AGENTS.md`**：直接创建并写入下方标准模板（保持纯工作流协议，**禁止**写入技术栈约束、检查命令或语言限制）。
 - **若根目录已有 `AGENTS.md`**：
-  - 先检查是否已包含 `# 工作流协议` 或 `.scratch/<feature-slug>/`。若已包含，视为已初始化并跳过，避免重复写入。
+  - 先检查是否已包含 `# 工作流协议` 或 `.scratch/<feature-slug>/`。若已包含，视为已初始化并跳过，避免重复写入；但若其中仍引用旧路径 `docs/GLOSSARY.md`，仅将该路径更新为 `GLOSSARY.md`。
   - 若尚未包含，保留原有全部内容不动，在文件末尾添加空行、`---` 分隔线和空行后，无损追加下方完整模板。
 
 #### `AGENTS.md` 标准模板
@@ -31,8 +31,8 @@ description: >-
 - **重轨**：多步骤、方案待定或需跨会话/换模型接力的功能 → 在 `.scratch/<feature-slug>/` 下追踪，并在特性分支 `feat/<feature-slug>` 上推进。
 
 ## 领域文档
-- 设计或修改不熟悉的模块前，先查看 `docs/GLOSSARY.md` 与 `docs/adr/`（尚无具体条目或文件则直接跳过）。
-- 遵循 `docs/GLOSSARY.md` 中的标准术语；若方案与既有 ADR 冲突，必须显式提出，不得静默推翻。
+- 设计或修改不熟悉的模块前，先查看根目录 `GLOSSARY.md` 与 `docs/adr/`（尚无具体条目或文件则直接跳过）。
+- 遵循 `GLOSSARY.md` 中的标准术语；若方案与既有 ADR 冲突，必须显式提出，不得静默推翻。
 
 ## 实现边界
 - 严守 `spec.md`、工单与 ADR 中的外部契约（可观察行为、业务规则、对外接口/存储协议、UI 交互口径）与验收标准；内部模块拆分、数据结构与实现手法由执行模型结合代码库惯例自主决断，标注为非约束性参考的内容不构成约束。
@@ -61,12 +61,15 @@ description: >-
   ```
 - 若已有 `.gitignore`，检查是否已包含 `.scratch/*/walk/`（或 `.scratch/*/walk`）。未包含则在文件末尾确保换行后追加 `.scratch/*/walk/`；已包含则跳过。
 
-### 4. 预建 `docs/` 与 `.scratch/` 骨架
-- **`docs/GLOSSARY.md`**：若已存在则**绝不覆盖**；若不存在则创建，仅写入标题与一句定位介绍（不预设具体业务词条）：
+### 4. 预建 `GLOSSARY.md`、`docs/adr/` 与 `.scratch/` 骨架
+- **根目录 `GLOSSARY.md`**（与 Matt Pocock `domain-modeling` 及原版 `/tdd`、`/code-review` 的读取路径一致）：
+  - 若已存在则**绝不覆盖**；
+  - 若不存在但存在旧路径 `docs/GLOSSARY.md`：向用户提议用 `git mv docs/GLOSSARY.md GLOSSARY.md` 迁移（经确认后执行），不另建空文件；
+  - 否则创建，仅写入标题与一句定位介绍（不预设具体业务词条）：
   ```markdown
   # 领域术语表
 
-  记录本项目的核心业务概念、标准命名与禁用同义词，按需持续补充。
+  记录本项目的核心业务概念、标准命名与禁用同义词，按需持续补充；只写领域术语，不写实现细节。
   ```
 - **`docs/adr/`**：若不存在则创建目录并放入空文件 `docs/adr/.gitkeep`（以便 Git 追踪骨架）；若目录已存在则跳过。
 - **`.scratch/`**：若不存在则创建目录并放入空文件 `.scratch/.gitkeep`；若目录已存在则跳过。
