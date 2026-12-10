@@ -1,47 +1,54 @@
-# 轻量级跨模型工作流设计蓝图（Antigravity + 强模型版）
+# 轻量级跨模型工作流设计蓝图（轻技能壳子 × Matt Pocock 工程方法论）
 
 > [!NOTE]
-> 本蓝图基于 11 轮 `/grill-me` 需求对齐定稿并经后续修订：**技能源码统一存放在本仓库（`hl-skill`）并用 Git 同步，使用时由用户手动拷贝到各 Agent 的全局技能目录**。已在本仓库落地（见 `hl-init/`、`hl-spec/`、`hl-implement/`）。
+> 本蓝图已在本仓库落地（见 `hl-init/`、`hl-spec/`、`hl-implement/`、`hl-tdd-implement/`）。**技能源码统一存放在本仓库（`hl-skill`）并用 Git 同步，使用时由用户手动拷贝到各 Agent 的全局技能目录**。
 
 ---
 
-## 1. 设计目标与 11 项核心定案
+## 0. 两条核心设计原则
 
-这套工作流保留了原版 mattpocock 技能流最核心的资产——**状态落盘为纯 Markdown、随时换模型/换工具无缝续作**，同时针对 **Antigravity + Neon 强模型** 环境做了大幅瘦身，消除小改动的流程摩擦与多文件适配层的维护负担。
+1. **技能壳子轻量，但工程方法论 100% 对齐 Matt Pocock**
+   - **裁壳子**：去掉平台适配层（`docs/agents/*`）、远端 Issue 托管同步与分诊标签（`/triage`）、Git 钩子、`/wayfinder` 静态地图、多 Worktree 集群调度；仓库里仅留一份极简 `AGENTS.md` 与纯 Markdown 状态目录 `.scratch/`，换工具（Antigravity / Claude Code / Codex）与换模型零摩擦续作。
+   - **留内核**：在方案设计、计划拆票、单票契约、验收闭环上 **100% 对齐 Matt Pocock 工程方法论**——先探代码库、深模块与 Seam 外边界设计、`grill-with-docs` 即时术语/ADR 沉淀、`/to-spec` 7 节零猜测保真规格（含详尽编号 User Stories + Testing Decisions Seams/Prior Art + 反脆路径约束）、`/to-tickets` Tracer Bullet 垂直切片与 Draft→Quiz→Publish 两阶段门禁 + 100% 故事覆盖校验 + `Mode: AFK | HITL`、`/implement` No-Redesign 纪律、`/tdd` Seam 驱动垂直红绿循环、`/code-review` 双轴审查。
+2. **只定工作流与契约，不干扰强模型编码发挥**
+   - **工作流层**（`hl-init` / `hl-spec` / `hl-implement`）只管需求保真、模块与接缝契约、拆票门禁、结果导向验收、Git 分支与提交闭环，绝不强加编码步进微管理，放手让强模型按最优方式组织代码。
+   - **技法与审查层**彻底正交，由用户按任务风险显式决定何时启用：
+     - 常规业务 / UI / 联调票 → 用 `/hl-implement`（零干扰强模型直出）；
+     - 核心算法 / 复杂状态机 / 高风险业务逻辑票 → 用 `/hl-tdd-implement`（严格按 Matt Pocock 垂直红→绿 TDD 实现）；
+     - 重票复核或特性合并主分支前 → 显式调用 `/code-review`（Standards + Spec 双轴审查）。
+
+---
+
+## 1. 核心定案总览
 
 | 维度 | 最终定案 |
 | :--- | :--- |
 | **切换边界** | 跨工具 + 跨模型通用：状态与规则全落在仓库纯 Markdown，Antigravity / Claude Code / Codex 均能直接读懂续作 |
-| **载体形态** | 仓库极简自解释协议（`AGENTS.md` + `.scratch/`）+ 3 个轻量技能（`hl-init` / `hl-spec` / `hl-implement`）的**源码存放在本仓库，作为唯一源头**，换电脑 `git pull` 即可更新，再手动拷贝到各 Agent 的全局技能目录；目标项目里只有 `AGENTS.md` 协议，无技能机制的 Agent 退回读 `AGENTS.md` |
+| **载体形态** | 仓库极简自解释协议（`AGENTS.md` + `.scratch/`）+ 4 个轻量技能（`hl-init` / `hl-spec` / `hl-implement` / `hl-tdd-implement`）的**源码存放在本仓库，作为唯一源头**，换电脑 `git pull` 后手动拷贝到各 Agent 全局技能目录；目标项目里只有 `AGENTS.md` 协议，无技能机制的 Agent 退回读 `AGENTS.md` |
 | **需求分档** | **双轨分档**：小改动直做并验证（零过程文档）；中大功能/跨会话任务进入 `.scratch/` 持久化流 |
-| **接力结构** | 保留 `.scratch/<feature>/spec.md` + `issues/NN-slug.md` **一票一文件**，仅简化状态词 |
-| **规则与知识层** | 砍掉 `docs/agents/` 与 `pre-commit`；`AGENTS.md` 极致轻量只写工作流协议（不含技术栈约束）；`hl-init` 一次性搭好 `docs/GLOSSARY.md`、`docs/adr/`、`.scratch/` 目录框架，词条与 ADR 内容按需补充 |
-| **执行校验** | 每票完成后逐项验证验收清单 + 更新工单勾选与简短交接备注；UI 改动可按需走查截图 |
-| **验收与推进** | **严格一票一跑 + 按验收类型闭环**：由用户显式指定跑哪张票，**不自动推进下一票**；纯自动可验票验收通过直接 `done`，含 `人工：` 核对项的票停在 `review` 等确认 |
-| **Git 提交策略** | **特性分支 + 存档点 + `amend` 合流**：重轨在特性分支 `feat/<feature-slug>` 上推进；纯自动票验收置 `done` 后自动 `git commit`；含 `人工：` 核对项的票置 `review` 后**先 `git commit` 留存档点**（打回修改时可直接 `git diff` 对比），用户确认通过置 `done` 后用 `git commit --amend --no-edit` 合并进本票提交（仅限未推送本地存档点，既有存档点又零 `close ticket` 碎提交） |
-| **Git 与归档** | `spec` 与 `issues` 入库（仅忽略 `walk/` 截图）；特性收官后整体移入 `.scratch/_archive/<feature>/` |
-| **技能位置** | `hl-init`、`hl-spec`、`hl-implement` 共 3 个轻技能的**源码放在本仓库并提交 Git，作为唯一源头**（需求澄清复用内置 `/grill-me`）。**分发方式为手动拷贝**：换电脑后 `git pull`，再把技能目录复制到各 Agent 的全局技能目录（Antigravity、Claude Code、Codex 等各自的目录）。目标项目仓库内不放技能文件 |
-| **技能写法** | 技能保持薄：只负责触发与参数解析，工单协议以 `AGENTS.md` 为唯一事实来源，避免多份副本漂移 |
-| **本次落地** | 先审阅本蓝图，确认后再在本仓库创建技能并提交；拷贝到各 Agent 全局目录由用户手动完成 |
+| **保真标准** | **零猜测保真**：把 `spec.md` + 单张工单交给一个完全没看过前序对话的新模型，无需猜测即可做出一致实现；纯对话 100% 独立落盘，仓库内源方案文档保真承接 + 超长明细精确章节锚点直读 |
+| **拆票门禁** | **两阶段门禁（Draft → Quiz → Publish）**：阶段一先探代码库、沉淀新术语/ADR、落盘 7 节 `spec.md` 并展示切片计划总表（含 User Stories 100% 覆盖核对）且向用户 Quiz（粒度、依赖边、`AFK/HITL` 与 `Test seam`），经确认后阶段二批量落盘 `issues/NN-<slug>.md` |
+| **规则与知识层** | 砍掉 `docs/agents/` 与 `pre-commit`；`AGENTS.md` 极致轻量只写工作流协议（不含技术栈约束）；`hl-init` 预建 `docs/GLOSSARY.md`、`docs/adr/`、`.scratch/` 骨架；`hl-spec` 阶段即同步提议沉淀新术语与重大 ADR |
+| **执行双模式** | **零干扰标准执行 vs 严格 TDD 正交分离**：`/hl-implement` 不干预编码步进、按结果契约交付；`/hl-tdd-implement` 严格按 Matt Pocock Seam 驱动垂直红→绿 TDD 循环执行；两者均不自动调用 `/tdd` 或 `/code-review` |
+| **验收与推进** | **严格一票一跑 + `Mode: AFK \| HITL` 分流闭环**：由用户显式指定跑哪张票，**不自动推进下一票**；`AFK` 票验收通过直接 `done`，`HITL` 票停在 `review` 等人工确认 |
+| **Git 提交策略** | **特性分支 + 存档点 + `amend` 合流**：重轨在特性分支 `feat/<feature-slug>` 上推进；`AFK` 票置 `done` 后自动 `git commit`；`HITL` 票置 `review` 后**先 `git commit` 留存档点**（打回修改直接 `git diff` 对比），用户确认通过置 `done` 后用 `git commit --amend --no-edit` 合并进本票提交（仅限未推送本地存档点） |
+| **Git 与归档** | `spec` 与 `issues` 入库（仅忽略 `walk/` 截图）；特性收官后整体移入 `.scratch/_archive/<feature>/` 并提示合并前可显式运行 `/code-review main` |
 
 ---
 
-## 2. 对比原版 mattpocock 体系：保留 vs 裁剪
+## 2. 对比原版 mattpocock 体系：对齐内核 vs 裁剪重壳
 
-| 原版组件 | 新版处理 | 理由 |
+| 原版组件 | 本方案处理 | 理由 |
 | :--- | :--- | :--- |
-| `AGENTS.md` | **极简纯工作流化**（约 25 行） | 只定义工作流与交接协议，不掺杂技术栈约束，任何项目/工具零摩擦复用 |
-| `docs/agents/issue-tracker.md` | **砍掉**（精简后并入 `AGENTS.md`） | 消除多文件跳转，强模型一页读完即懂 |
-| `docs/agents/triage-labels.md` | **砍掉**（收敛为 5 个直观状态） | 个人/小团队开发无需 `needs-triage` / `wontfix` 等 Issue 托管平台分诊词 |
-| `docs/agents/domain.md` | **砍掉**（2 行纪律并入 `AGENTS.md`） | “读 `docs/GLOSSARY.md` / `docs/adr/`，冲突显式提出” 2 行即可说清 |
-| `GLOSSARY.md`（原根目录） | **移至 `docs/GLOSSARY.md`，`hl-init` 预建标题骨架** | 保持仓库根目录清爽，与 `docs/adr/` 统一收口在 `docs/` 下，词条内容按需补充 |
-| `docs/adr/` | **保留，`hl-init` 预建目录** | 框架一次搭好，后续出现重大技术拍板时直接落盘 |
-| `.scratch/<feat>/spec.md` | **保留** | 需求与定案口径的唯一事实来源（SSOT） |
-| `.scratch/<feat>/issues/NN-slug.md` | **保留**（简化模板） | 一票一文件，兼顾单会话聚焦、跨模型精准交接与多子代理并行分票 |
-| `.scratch/_archive/<feat>/` | **新增** | 收官后移入归档，确保 `.scratch/` 顶层永远只剩“当前活跃特性” |
-| `.scratch/<feat>/walk/` | **保留（按需 + gitignore）** | 仅 UI/交互验收时存放截图佐证，不污染 Git 历史 |
-| `.githooks/pre-commit` | **砍掉** | 不引入 Git 钩子与额外配置，保持极简 |
-| `/wayfinder` 协议 | **砍掉** | 强模型下直接用 `/grill-me` + 探索研究即可，无需维护 `map.md` |
+| `/to-spec` 7 节保真结构 + 编号 User Stories + Testing Decisions | **100% 对齐**（融入 `hl-spec`） | 方案清晰保真、机械化校验需求覆盖率与测试接缝的核心支柱 |
+| `/to-tickets` Tracer Bullet + Draft/Quiz/Publish + AFK/HITL + DAG | **100% 对齐**（融入 `hl-spec`） | 防止水平分层与拆票跑偏，先审草案再落全票 |
+| `codebase-design` 深模块与 Seam 理念 | **取神去形**（2 行启发式原则融入 `hl-spec`） | 定好外边界与 Seam，尊重项目自然词汇，不为套概念制造多余 Adapter |
+| `/grill-with-docs` 即时沉淀 Glossary/ADR | **100% 对齐**（融入 `hl-spec` 阶段一） | 弥补内置无状态 `/grill-me`，从第 01 票起即有正式术语与 ADR |
+| `/tdd` Seam 驱动垂直红绿循环 | **独立进 `hl-tdd-implement`** | 高风险核心逻辑按需启用，不干扰 `/hl-implement` 常规与 UI 票强模型发挥 |
+| `/code-review` 双轴（Standards + Spec）审查 | **保持独立手动触发** | 避免每票拉起双子代理的高开销，重票后或合并 `main` 前由用户显式调用 |
+| `docs/agents/*`（issue-tracker / triage-labels / domain） | **裁剪并入极简 `AGENTS.md`** | 消除多文件跳转，强模型一页读完即懂 |
+| 远端 Tracker 同步、`/triage` 标签、`.githooks/pre-commit`、`/wayfinder` | **裁剪** | 纯 Markdown 零外围依赖，强模型实时探索代码库更准 |
+| `/implement-spec` 多 Worktree 并行集群编排 | **裁剪**（保留单票可控推进） | 保留完整 DAG 依赖，单票可控推进，必要时仍可手动多会话并行跑无阻塞 AFK 票 |
 
 ---
 
@@ -51,7 +58,7 @@
 
 ```text
 <repo-root>/
-├── AGENTS.md                 ← 极简纯工作流协议（约 24 行，零技术栈约束）
+├── AGENTS.md                 ← 极简纯工作流协议（约 26 行，零技术栈约束）
 ├── .gitignore                ← 确保包含 `.scratch/*/walk/`
 ├── docs/
 │   ├── GLOSSARY.md           ← 仅含标题与一句定位介绍，不含具体业务词条
@@ -59,22 +66,22 @@
 └── .scratch/                 ← 预建空目录（后续按特性存放 spec 与 issues）
 ```
 
-### 运行中形态（包含活跃特性、已归档特性与逐步沉淀的 `docs/`）
+### 运行中形态（包含活跃特性、已归档特性与沉淀的 `docs/`）
 
 ```text
 <repo-root>/
 ├── AGENTS.md
 ├── docs/
-│   ├── GLOSSARY.md           ← 按需补充标准术语
-│   └── adr/                  ← 按需补充架构决策记录
+│   ├── GLOSSARY.md           ← hl-spec 定案时同步沉淀标准术语
+│   └── adr/                  ← hl-spec 定案时同步沉淀重大架构决策
 │       └── 0001-xxx.md
 └── .scratch/
     ├── <active-feature>/     ← 顶层只留“进行中”的特性，换模型一眼定位
-    │   ├── spec.md           ← 稳态规格与定案决策
+    │   ├── spec.md           ← 7 节零猜测保真规格书（SSOT）
     │   ├── issues/
-    │   │   ├── 01-xxx.md     ← 一票一文件（Status: done）
-    │   │   ├── 02-xxx.md     ← 下一张待做（Status: todo）
-    │   │   └── 03-xxx.md     ← 含人工验收项（Status: review）
+    │   │   ├── 01-xxx.md     ← 一票一文件（Mode: AFK, Status: done）
+    │   │   ├── 02-xxx.md     ← 下一张待做（Mode: AFK, Status: todo）
+    │   │   └── 03-xxx.md     ← 含人工验收项（Mode: HITL, Status: review）
     │   └── walk/             ← 可选，已 gitignore，存放浏览器/人工走查截图
     └── _archive/             ← 历史完工特性归档区，保留 Git 溯源但不干扰当前视野
         └── <done-feature>/
@@ -87,38 +94,43 @@
 ```mermaid
 flowchart TD
     Start["收到新需求 / 任务"] --> Route{"复杂度判断"}
-    Route -->|"小改动 / 明确 Bug（单步可控）"| Fast["轻轨：直接修改并验证"]
-    Fast --> DoneFast["提交 / 结束（零过程文档）"]
+    Route -->|"小改动 / 明确 Bug（单步可控）"| Fast["轻轨：直接修改并验证（零 .scratch 文档）"]
+    Fast --> DoneFast["提交 / 结束"]
 
     Route -->|"中大功能 / 方案未定 / 需跨会话接力"| Grill{"需求是否已清晰？"}
     Grill -->|"否"| DoGrill["运行 Antigravity 内置 /grill-me"]
-    DoGrill --> Spec["直接输入 /hl-spec：承接上下文生成 spec.md + issues/NN.md"]
-    Grill -->|"是"| Spec
+    DoGrill --> SpecS1
+    Grill -->|"是（或已有方案文档）"| SpecS1
 
-    Spec --> Impl["用户指定票号运行 hl-implement（如 01 或 01-xxx.md）"]
-    Impl --> Resolve{"定位工单"}
-    Resolve -->|"匹配多张同名票（如多个 01）或未传参"| PickList["列出清单由用户选择目标票"]
-    PickList --> Exec["切入特性分支 feat/<feature> → 置 in-progress 并实现本票"]
-    Resolve -->|"唯一匹配"| Exec
-    Exec --> Check["逐项验证验收清单 + 更新勾选与 ## Comments"]
-    Check --> Verify{"票内是否含「人工：」核对项？"}
-    Verify -->|"否（纯自动可验）"| AutoDone["置 Status: done → 自动 git commit → 汇报完工并停止"]
-    Verify -->|"是（需人工/UI 体验确认）"| WaitReview["置 Status: review → 先 git commit 留存档点 → 汇报待核对项并停止"]
+    SpecS1["/hl-spec 阶段一：探索代码库 → 沉淀 Glossary/ADR → 落盘 7 节 spec.md → 展示切片总表并 Quiz 三问"] --> Gate{"用户评审确认？"}
+    Gate -->|"调整粒度 / 依赖 / AFK-HITL"| SpecS1
+    Gate -->|"确认"| SpecS2["/hl-spec 阶段二：过 6 项自检 → 批量落盘 issues/01..NN.md → 汇报并停止"]
+
+    SpecS2 --> PickMode{"用户选择本票执行方式"}
+    PickMode -->|"常规业务 / UI / 联调（零干扰）"| RunStd["/hl-implement <票号>"]
+    PickMode -->|"核心逻辑 / 复杂状态机（严格 TDD）"| RunTDD["/hl-tdd-implement <票号>"]
+
+    RunStd --> Exec["切入 feat/<feature> → 读 spec + 工单 + References 源章节 → 置 in-progress → No-Redesign 实现与验收"]
+    RunTDD --> Exec
+
+    Exec --> Mode{"本票 Mode"}
+    Mode -->|"Mode: AFK（无 人工： 项）"| AutoDone["置 Status: done → 自动 git commit → 汇报完工并停止"]
+    Mode -->|"Mode: HITL（含 人工： 项）"| WaitReview["置 Status: review → 先 git commit 留存档点 → 汇报待核对项并停止"]
     WaitReview -->|"打回修改"| FixReview["工作区直接修改（git diff 清晰对比）并复验 → 再等确认"]
     FixReview --> WaitReview
     WaitReview -->|"用户确认通过"| ManualDone["补勾人工项、置 Status: done → git commit --amend 合并进本票提交"]
 
     AutoDone --> More{"该特性是否全票 done？"}
     ManualDone --> More
-    More -->|"否"| WaitNext["结束本轮，等待用户下次指定 /hl-implement 下一票"]
-    More -->|"全票 done"| Archive["收官：spec 置 done → 移入 .scratch/_archive/ 并提交 → 提示合并特性分支与按需沉淀 GLOSSARY/ADR"]
+    More -->|"否"| WaitNext["结束本轮，等待用户下次指定下一票"]
+    More -->|"全票 done"| Archive["收官：spec 置 done → 移入 .scratch/_archive/ 并提交 → 提示显式运行 /code-review main 并合并回主分支"]
 ```
 
 ---
 
 ## 5. 标准模板规范
 
-### 5.1 `AGENTS.md` 极简纯工作流模板（跨工具通用入口，约 25 行，不含技术栈约束）
+### 5.1 `AGENTS.md` 极简纯工作流模板（跨工具通用入口，不含技术栈约束）
 
 ```markdown
 # 工作流协议
@@ -132,79 +144,98 @@ flowchart TD
 - 遵循 `docs/GLOSSARY.md` 中的标准术语；若方案与既有 ADR 冲突，必须显式提出，不得静默推翻。
 
 ## 特性目录（`.scratch/<feature-slug>/`）
-- `spec.md`：已定案的需求、关键决策与行为边界（SSOT）。
-- `issues/NN-<slug>.md`：从 `01` 起编号的原子工单，一票一文件。
+- `spec.md`：已定案的零猜测保真规格书（SSOT）。
+- `issues/NN-<slug>.md`：从 `01` 起编号的垂直切片工单，一票一文件。
 - `walk/`：可选的本地走查截图目录（已被 `.gitignore` 忽略）。
 - 特性全部完工后移入 `.scratch/_archive/<feature-slug>/`，保证 `.scratch/` 顶层只保留当前活跃特性。
 
 ## 工单执行与提交
-合法 `Status:` 取值：`todo` | `in-progress` | `review` | `blocked` | `done`。
-1. **每次仅执行用户指定的一张工单**（严禁自动开始下一张票），开工前确保位于特性分支 `feat/<feature-slug>` 并置为 `Status: in-progress`。
-2. 实现后逐项验证工单验收清单（如有相关测试或检查一并跑通），更新勾选并在 `## Comments` 追加简明记录。
+合法 `Status:` 取值：`todo` | `in-progress` | `review` | `blocked` | `done`；合法 `Mode:` 取值：`AFK` | `HITL`。
+1. **每次仅执行用户指定的一张工单**（严禁自动开始下一张票），开工前确保位于特性分支 `feat/<feature-slug>`，读取 `spec.md`、目标工单及 `## References` 指向的源文档章节，置 `Status: in-progress`。
+2. 实现后逐项验证 `## Acceptance Criteria` 与 `## User Stories Addressed`（跑通相关测试与检查），更新勾选并在 `## Comments` 追加简明记录。
 3. 闭环与提交：
-   - **纯自动可验票**（无 `人工：` 项）：验证通过后置 `Status: done`，为本票改动执行 `git commit`，汇报完工并停止。
-   - **含人工核对票**（含 `人工：` 项）：自动项通过后置 `Status: review`，**先执行一次 `git commit` 作为存档点**，汇报待核对项并停止；若打回修改直接在工作区改（便于 `git diff` 对比）；用户确认通过后补勾人工项、置 `Status: done`，将修改与状态更新用 `git commit --amend --no-edit` 合并进本票提交（仅限未推送的本地存档点，否则常规提交）。
-   - **特性收官**：当特性下全部工单均为 `done` 时，将 `spec.md` 标为 `Status: done`，把特性目录移入 `.scratch/_archive/<feature-slug>/` 并提交归档，再提示用户将特性分支合并回主分支。
+   - **`Mode: AFK` 票**（无 `人工：` 项）：验证通过后置 `Status: done`，为本票改动执行 `git commit`，汇报完工并停止。
+   - **`Mode: HITL` 票**（含 `人工：` 项）：自动项通过后置 `Status: review`，**先执行一次 `git commit` 作为存档点**，汇报待核对项并停止；若打回修改直接在工作区改（便于 `git diff` 对比）；用户确认通过后补勾人工项、置 `Status: done`，用 `git commit --amend --no-edit` 合并进本票提交（仅限未推送的本地存档点，否则常规提交）。
+   - **特性收官**：当特性下全部工单均为 `done` 时，将 `spec.md` 标为 `Status: done`，把特性目录移入 `.scratch/_archive/<feature-slug>/` 并提交归档，再提示用户按需运行 `/code-review main` 并合并特性分支回主分支。
 ```
-
-> [!TIP]
-> 这份模板只包含纯工作流协议，不绑定任何技术栈或项目私有约束：新项目可直接作为 `AGENTS.md` 使用，已有 `AGENTS.md` 的项目则无损追加为独立章节。切到 Claude Code、Codex 或其他任意模型时，只要说“按 `AGENTS.md` 执行 `.scratch/<feature>/issues/01-xxx.md`”即可无缝续作。
 
 ---
 
-### 5.2 `.scratch/<feature>/spec.md` 零猜测保真模板
+### 5.2 `.scratch/<feature>/spec.md` 7 节零猜测保真模板
 
 ```markdown
 # <特性名称> Spec
 
 Status: in-progress
 
-> 来源：YYYY-MM-DD <grilling 讨论 / 源方案文档路径及本次落地范围>
+> 来源：YYYY-MM-DD <grilling 讨论 / 仓库内源方案文档路径及本次落地范围>
 
-## Problem & Goal
-说清现状痛点、目标状态与成功标准。
+## Problem Statement
+严格从用户/系统使用方视角说清当前痛点与要解决的问题。
 
-## Key Decisions & Non-Goals
-- **已拍板决策**：列出关键技术、产品、交互拍板及其理由（防止后续模型反复推翻或自作主张）
-- **明确不做（Out of Scope / Non-Goals）**：明确排除的功能边界与禁区
+## Solution
+严格从用户视角说清最终方案、交互体验与达成后的目标状态。
 
-## Architecture & Contracts
-（按需展开以下子节；凡是新模型无法凭空推导的细节必须写实，禁止为追求简短而省略）
-- **领域模型与数据结构**：核心实体、字段名、类型/枚举值、存储/Codec 格式、命名口径
-- **接口、状态机与业务规则**：API/Store 契约、状态流转条件、公式、排序/权限/校验规则
-- **UI 布局与交互口径**：页面/面板分区、核心交互动作与快捷键、空态/加载态/禁用态/错误态及联动逻辑（必要时配 ASCII 草图或状态图）
-- **边界条件与兼容性**：极端输入、错误处理与降级策略、历史数据兼容或迁移规则
+## User Stories
+（极度详尽的编号清单，覆盖主流程、所有子功能与关键边界场景，供后续工单 100% 映射回溯）
+1. As an <actor>, I want <action/feature>, so that <benefit>.
+2. As an <actor>, I want <action/feature>, so that <benefit>.
 
-## Verification Strategy
-- 自动化校验范围（单测 / 集成 / 接口 / 静态检查 / E2E 重点）
-- 人工或浏览器走查重点（若无 UI 改动则写“无”）
+## Implementation Decisions
+（基于代码库探索编写；凡是新模型无法凭空推导的细节必须写实，禁止为追求简短而省略；
+ 尽量不写死尚未创建或易过期的文件路径与碎代码片段——比散文更精确的 Schema、状态机、Reducer 或核心类型定义可直接内联并注明出处）
+- **模块与接口边界**：新建或修改哪些深模块、公共接口契约、关键不变量、错误模式与协作边界
+- **已拍板决策与 ADR 关联**：关键技术/产品/交互拍板及其理由（防止后续模型推翻或自作主张）
+- **数据模型、契约与业务规则**：核心实体、字段名、枚举、存储/Codec 格式、API/Store 契约、公式、状态流转与权限/校验规则
+- **UI 布局与交互口径**（如有 UI）：页面/面板分区、核心交互与快捷键、空态/加载态/禁用态/错误态及联动逻辑（必要时配 ASCII 草图或状态图）
+- **边界条件与兼容性**：极端输入、失败降级、历史数据迁移或兼容口径
+
+## Testing Decisions
+- **好测试原则**：围绕公共 Seam 验证外部行为，不测私有实现细节、不 mock 内部协作者、不写同义反复断言
+- **预商定测试接缝（Pre-agreed Seams）**：列出核心逻辑/状态/接口模块对应的公共 Seam（优先复用代码库既有 seam、数量越少越好），每条注明“能抓什么 / 会漏什么”
+- **既有测试先例（Prior Art）**：列出代码库中可供效仿的同类测试参考
+- **非单测走查范围**：明确哪些纯 UI 视图/样式/轻交互模块不写脆弱单测，改由静态检查/构建 + 人工或浏览器走查验证
+
+## Out of Scope
+- 明确本期不做的范围、已否决的替代方案与禁区（Non-Goals）
+
+## Further Notes
+- 残余上下文、跨阶段演进提示、性能/安全特别提醒（无则写“无”）
 ```
 
 ---
 
-### 5.3 `.scratch/<feature>/issues/NN-<slug>.md` 单票执行模板
+### 5.3 `.scratch/<feature>/issues/NN-<slug>.md` 垂直切片单票执行模板
 
 ```markdown
 # NN: <一句话工单标题>
 
 Status: todo
+Mode: AFK | HITL
 Blocked by: none
+Test seam: <对应 spec.md 中的公共测试接缝；纯 UI/配置票写 none（走构建与走查）>
+
+## What to Build
+用 1–2 句话说清本票交付的垂直切片 / 端到端能力，以及完工后新会话可独立验证或演示的行为。
+
+## User Stories Addressed
+- 覆盖 `spec.md` User Stories：#1, #2, #5
 
 ## References
-- `spec.md`：<本票强相关的具体章节，如 §Key Decisions、§领域模型与数据结构、§UI 布局与交互口径>
-- （可选，有仓库内源方案文档明细需直读时填写）`<源文档路径>`：<精确章节号/小节名>
+- `spec.md`：<本票强相关的具体章节，如 §Implementation Decisions、§Testing Decisions>
+- （可选，仓库内源方案文档超长明细直读锚点）`<源文档路径>`：<精确章节号/小节名>
 
 ## Scope
-- **目标模块 / 落点**：<明确涉及的模块、组件、Store、接口或文件范围>
-- **核心行为与口径**：
-  - <逐条写清本票具体功能行为、字段/契约约束、交互态与边界处理；不限行数，以“新模型无需猜测”为准，不贴大段伪代码>
-- **本票不做（防越界，可选）**：<明确留给后续票号的能力，避免本票顺手写超范围>
+- **模块与接口边界**：<本票涉及的模块与公共接口边界；仅定位代码库既有入口时引用路径，不写死未创建文件的脆弱路径>
+- **核心行为与细则**：
+  - <不限行数，以“新模型无需猜测”为准：写透本票专属字段/枚举、业务规则、状态流转、交互态与边界异常；仅禁止贴大段逐行实现代码或伪代码>
+- **本票不做（防越界，可选）**：<明确留给后续票号的能力>
 
-## Acceptance
-- [ ] <可证伪的主路径/边界断言 1（动作或输入 → 预期结果）>
-- [ ] <可证伪的主路径/边界断言 2>
-- [ ] <相关单测 / 静态检查 / 构建通过（如有）>
-- [ ] 人工：<仅含 UI/体验核对时才加此行，写明具体走查动作与肉眼核对点；纯逻辑票不写>
+## Acceptance Criteria
+- [ ] 基线必失败 / 核心行为断言 1：<在 base commit 必失败的客观检查，或「输入/动作 → 预期结果」>
+- [ ] 边界 / 异常行为断言 2：<具体可证伪场景>
+- [ ] 可演示 / 自动校验通过：<完工后新会话可独立验证的行为，及相关测试/类型检查/构建通过>
+- [ ] 人工：<仅 Mode: HITL 时填写，写明具体走查动作、设计拍板点或肉眼核对点；Mode: AFK 严禁包含此行>
 
 ## Comments
 - YYYY-MM-DD：
@@ -212,16 +243,18 @@ Blocked by: none
 
 ---
 
-## 6. 本仓库内 3 技能规划与分发
+## 6. 本仓库内 4 技能规划与分发
 
-本仓库（`hl-skill`）是技能的**源码仓库**：3 个技能在此编写、迭代、提交，按需渐进式加载（平时不占上下文窗口）。具体子目录布局在落地时再定，逻辑结构如下：
+本仓库（`hl-skill`）是技能的**唯一源码源头**：4 个技能在此编写、迭代、提交，按需渐进式加载：
 
 ```text
 hl-skill/
-├── hl-init/SKILL.md         ← 工作流骨架初始化
-├── hl-spec/SKILL.md         ← 需求定案与拆票
-├── hl-implement/SKILL.md    ← 按指定票号单票实现、提交与收官归档
-└── HL工作流技能方案.md       ← 本方案
+├── hl-init/SKILL.md            ← 工作流骨架初始化
+├── hl-spec/SKILL.md            ← 需求保真定案与两阶段门禁拆票
+├── hl-implement/SKILL.md       ← 单票标准执行（零干扰强模型发挥）与收官归档
+├── hl-tdd-implement/SKILL.md   ← 单票严格 TDD 执行（Matt Pocock 垂直红→绿循环）与收官归档
+├── HL工作流技能方案.md          ← 本方案
+└── README.md                   ← 使用与分发说明
 ```
 
 ### 分发流程（手动）
@@ -236,48 +269,22 @@ hl-skill/
 
 > [!NOTE]
 > - 本仓库是唯一源头，**只改这里，不直接改全局目录里的副本**，避免多台电脑、多个 Agent 之间漂移。
-> - 每次更新技能后，需要重新拷贝覆盖到各 Agent 全局目录才会生效。
-> - 目标项目只通过 `/hl-init` 落下 `AGENTS.md` 与目录骨架，不携带技能文件。别人或未安装技能的 Agent 在该项目里仍可靠 `AGENTS.md` 协议续作（见第 7 节）。
-> - 三者均采用标准 `<skill-name>/SKILL.md` + `name`/`description` YAML frontmatter 格式，一份源码直接通用。
+> - 每次更新技能后，重新拷贝覆盖到各 Agent 全局目录即可生效。
+> - 目标项目只通过 `/hl-init` 落下 `AGENTS.md` 与目录骨架，不携带技能文件。
 
-### 技能 1：`hl-init`（工作流骨架初始化）
-- **何时使用**：新建项目、或想把一个已有仓库接入这套轻量工作流时，直接输入 `/hl-init`。
-- **执行动作**：
-  1. **生成/合并 `AGENTS.md`**：若仓库无 `AGENTS.md`，按 5.1 模板创建极简纯工作流 `AGENTS.md`；若已存在，检查是否已含工作流协议，未含则无损追加对应章节（不覆盖原有内容，也不写入技术栈约束）。
-  2. **更新 `.gitignore`**：确保包含 `.scratch/*/walk/`（不存在则创建，已存在则按需追加一行）。
-  3. **直接搭好目录与初始骨架**：
-     - 创建 `docs/GLOSSARY.md`（若已存在则不覆盖）：仅写标题与一句定位说明（如 `# 领域术语表` + “记录本项目的核心业务概念、标准命名与禁用同义词，按需持续补充。”），不预设具体词条。
-     - 创建 `docs/adr/` 与 `.scratch/` 目录（若已存在则跳过）。
-  4. 汇报已创建的目录与文件，结束（不生成任何 git hook）。
-
-### 技能 2：`hl-spec`（需求定案与拆票）
-- **何时使用**：刚跑完 `/grill-me` 后，**直接输入 `/hl-spec` 即可**（无需追加“落盘拆票”等额外提示词）；也可以直接输入 `/hl-spec <需求描述>`，或指向现成方案文档（如 `/hl-spec docs/方案.md` / `@[方案.md]`）。
-- **执行动作**：
-  1. 遵循**零猜测保真原则**承接输入：纯对话 / `/grill-me` / 临时粘贴文本须 100% 独立保真落盘；仓库内现成方案文档保持只读，在 `spec.md` 保真承接本次范围的核心口径与变更，超长明细表/原型图可通过精确章节锚点引用源文档。若文档含多阶段或未决项则先确认本次拆票范围。
-  2. 若 `docs/GLOSSARY.md` 或 `docs/adr/` 已有内容，先快速核对术语与既有架构决策；发现冲突显式提醒。
-  3. 创建 `.scratch/<feature-slug>/spec.md`，按复杂度自适应详略，完整记录问题目标、已拍板决策与 Non-Goals、架构/数据/接口/交互/边界口径及验证策略，不人为压缩字数。
-  4. 将实现拆分为垂直、独立可验证且自包含的 `issues/01..NN-<slug>.md`：
-     - 工单通过 `## References` 指向 `spec.md`（及仓库内源文档）对应章节，`## Scope` 不限行数写透本票专属口径与边界（仅禁止贴大段伪代码），`## Acceptance` 落到可证伪的具体场景断言。
-     - 严格区分**纯自动可验票**与**含 `人工：` 核对项的票**，尽量把纯逻辑切片和 UI 验收切片解耦，减少不必要的中断。
-     - 遵循**反超载红线**（单票目标 300–800 行、一核心界面 ≤ 一票、复杂画布与重型 CRUD 分离、底座分层且按阶段就近前置、收官打磨与 E2E 门禁分票），并在落盘前对 `spec.md` 与草案执行 5 项粒度与零猜测保真自检。
-     - 若存在先后依赖，用 `Blocked by: 01` 标注。
-  5. 汇报工单清单与推荐推进顺序，等待用户指定票号运行 `/hl-implement`。
-
-### 技能 3：`hl-implement`（指定单票执行与收官归档）
-- **何时使用**：明确要推进某一张具体工单时，由用户指定票号或文件名（例如 `/hl-implement 01`、`/hl-implement 01-xxx.md` 或完整路径），适合跨会话/换模型精准接力。
-- **执行动作**：
-  1. **精准定位目标票**（仅扫描 `.scratch/` 顶层活跃目录，自动跳过 `_archive/`）：
-     - 接受票号（如 `01`）、文件名（如 `01-xxx.md`）或相对路径。
-     - 若匹配到多个活跃特性下的同名/同号工单（例如两个活跃特性里都有 `01-...md`），**停止并列出候选清单让用户选择**，绝不擅自猜测。
-     - 若用户未传参（直接输入 `/hl-implement`），展示各活跃特性进度概览与未完成工单状态清单，按 `in-progress` → `review` → 依赖已就绪的最小 `todo` 优先级高亮推荐下一步，**停止等待用户确认**后再开工。
-  2. **分支与上下文检查**：若当前在主分支（`main` / `master`），自动创建/切换到特性分支 `feat/<feature-slug>`；读取对应特性的 `spec.md`、目标票文件（若 `## References` 或 `spec.md` 指向了仓库内源方案文档的具体章节，开工前一并直读原文），以及已有内容的 `docs/GLOSSARY.md` / `docs/adr/`；若 `Blocked by` 中有前置票未 `done`，先提醒用户确认后再决定是否继续。
-  3. **单票执行与验证**：将目标票置为 `Status: in-progress` → 核对本票口径（遇缺失、二义性或冲突先显式确认，不静默猜测）并编码实现 → 逐项验证 Acceptance（跑项目相关测试/检查；若含 UI 改动且需走查，可按需调用浏览器子代理截图至 `walk/`）→ 更新勾选与 `## Comments`。
-  4. **单票闭环、提交并停止（绝不自动开下一票）**：
-     - 纯自动可验票：验证通过后直接置 `Status: done`，自动 `git commit`（仅提交本票改动，遵循简明 conventional commit 格式），汇报结果后**结束本轮**。
-     - 含 `人工：` 核对项的票：自动项通过后置 `Status: review`，**先执行一次 `git commit` 作为存档点**，向用户汇报待核对项并停止；打回修改时直接在工作区改（方便 `git diff` 对比）；待用户确认通过后，补勾人工项、置 `Status: done`，将修正与状态更新用 `git commit --amend --no-edit` 合并进本票提交（仅限未推送本地存档点，否则常规提交）。
-  5. **收官归档**：若本票（或用户确认 `review` 票）置为 `done` 后，该特性下全部工单均已 `done`：
-     - 将 `spec.md` 标为 `Status: done`，把 `.scratch/<feature>/` 移入 `.scratch/_archive/<feature>/` 并提交归档，同时提示用户将特性分支合并回主分支；
-     - 检查本轮是否引入了需要沉淀到 `docs/GLOSSARY.md` 或 `docs/adr/` 的新术语/重大决策，有则给出简短建议（按需补充）。
+### 技能职责速览
+1. **`hl-init`**：幂等生成/无损合并极简 `AGENTS.md`，追加 `.gitignore`（`.scratch/*/walk/`），预建 `docs/GLOSSARY.md`、`docs/adr/` 与 `.scratch/`。
+2. **`hl-spec`**：
+   - 先探代码库与既有测试先例（Prior Art），核对 `GLOSSARY` / `ADR` 冲突；
+   - 按零猜测保真原则承接对话或仓库内方案文档；以“深模块 + Seam、尊重自然词汇、不为套概念发明多余 Adapter”的轻量原则落盘 7 节 `spec.md`，同步提议沉淀新术语/ADR；
+   - **两阶段门禁**：阶段一落盘 `spec.md` 后先构思 Tracer Bullet 垂直切片草案、过 6 项自检（含 100% 故事覆盖校验），展示切片计划总表并向用户 Quiz 三问（粒度、依赖边、`AFK/HITL` 与 `Test seam`），经确认后阶段二批量落盘 `issues/01..NN.md`。
+3. **`hl-implement`**：
+   - 精准定位单票（无参展示进度与推荐下一步），切入 `feat/<feature-slug>`，直读 `spec.md` + 工单 + `## References` 源方案章节；
+   - **No-Redesign + 零干扰强模型发挥**：不强求编码步进与重构时机，仅守结果契约（满足 `Acceptance Criteria`、`User Stories Addressed` 与预商定 `Test seam` 行为测试）；
+   - 按 `Mode: AFK | HITL` 安全提交并严格单票停止；全票 `done` 后归档并提示合并前可显式运行 `/code-review main`。
+4. **`hl-tdd-implement`**：
+   - 独立自包含，完整复用定位、分支、源章节直读、No-Redesign、`AFK/HITL` 提交与归档协议；
+   - 实现阶段先执行 Seam 防呆门禁（若 `Test seam: none` 先暂停确认是否临时定 Seam 或改用 `/hl-implement`），随后严格执行 Matt Pocock 垂直 Red → Green TDD 循环（只在预商定 Seam 测外部行为、一次一个垂直切片、禁止同义反复断言、红绿循环内不做重构）。
 
 ---
 
@@ -285,10 +292,12 @@ hl-skill/
 
 | 你想做什么 | 怎么触发 |
 | :--- | :--- |
-| 新项目接入这套工作流 | 直接输入 `/hl-init` |
-| 小修小补 / 明确小 Bug | 直接提需求（走轻轨，零 `.scratch` 文档） |
-| 中大需求想先聊清方案 | 先 `/grill-me`，聊完直接输入 `/hl-spec`（无需额外提示词） |
-| 已有现成方案文档直接拆票 | 输入 `/hl-spec docs/方案.md`（或 `@[方案.md]`），原文档只读并溯源拆票 |
-| 开新会话 / 换模型做指定工单 | 直接输入 `/hl-implement 01` 或 `/hl-implement 01-xxx.md`（每次只跑这一票） |
-| 忘了上次跑到哪张票 | 直接输入 `/hl-implement`（不跟票号，自动展示进度并推荐下一票，确认后开跑） |
-| 在 Claude Code / Codex 里接着干 | 已拷贝技能到该 Agent 全局目录：同样输入 `/hl-implement 01`；未安装技能：直接说「读 `AGENTS.md`，按协议做 `.scratch/<feat>/issues/01-xxx.md`」 |
+| 新项目接入这套工作流 | `/hl-init` |
+| 小修小补 / 明确小 Bug | 直接提需求（轻轨，零 `.scratch` 文档） |
+| 中大需求想先聊清决策树 | `/grill-me` → 聊完直接输入 `/hl-spec` |
+| 已有现成方案文档直接定案拆票 | `/hl-spec docs/方案.md`（阶段一落 `spec.md` + Quiz 草案，确认后再落全票） |
+| 跑常规业务 / UI / 联调工单（零干扰） | `/hl-implement 01` |
+| 跑核心逻辑 / 状态机 / 高风险算法工单（严格 TDD） | `/hl-tdd-implement 02` |
+| 忘了上次跑到哪张票 | `/hl-implement`（不跟票号，自动展示进度并推荐下一步） |
+| 重票复核或合并主分支前双轴审查 | 显式运行 `/code-review HEAD~1` 或 `/code-review main` |
+| 在 Claude Code / Codex 里接着干 | 已拷贝技能：同样 `/hl-implement 01` 或 `/hl-tdd-implement 02`；未装技能：说「读 `AGENTS.md`，按协议做 `.scratch/<feat>/issues/01-xxx.md`」 |

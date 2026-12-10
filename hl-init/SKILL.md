@@ -35,19 +35,19 @@ description: >-
 - 遵循 `docs/GLOSSARY.md` 中的标准术语；若方案与既有 ADR 冲突，必须显式提出，不得静默推翻。
 
 ## 特性目录（`.scratch/<feature-slug>/`）
-- `spec.md`：已定案的需求、关键决策与行为边界（SSOT）。
-- `issues/NN-<slug>.md`：从 `01` 起编号的原子工单，一票一文件。
+- `spec.md`：已定案的零猜测保真规格书（SSOT）。
+- `issues/NN-<slug>.md`：从 `01` 起编号的垂直切片工单，一票一文件。
 - `walk/`：可选的本地走查截图目录（已被 `.gitignore` 忽略）。
 - 特性全部完工后移入 `.scratch/_archive/<feature-slug>/`，保证 `.scratch/` 顶层只保留当前活跃特性。
 
 ## 工单执行与提交
-合法 `Status:` 取值：`todo` | `in-progress` | `review` | `blocked` | `done`。
-1. **每次仅执行用户指定的一张工单**（严禁自动开始下一张票），开工前确保位于特性分支 `feat/<feature-slug>` 并置为 `Status: in-progress`。
-2. 实现后逐项验证工单验收清单（如有相关测试或检查一并跑通），更新勾选并在 `## Comments` 追加简明记录。
+合法 `Status:` 取值：`todo` | `in-progress` | `review` | `blocked` | `done`；合法 `Mode:` 取值：`AFK` | `HITL`。
+1. **每次仅执行用户指定的一张工单**（严禁自动开始下一张票），开工前确保位于特性分支 `feat/<feature-slug>`，读取 `spec.md`、目标工单及 `## References` 指向的源文档章节，置 `Status: in-progress`。
+2. 实现后逐项验证 `## Acceptance Criteria` 与 `## User Stories Addressed`（跑通相关测试与检查），更新勾选并在 `## Comments` 追加简明记录。
 3. 闭环与提交：
-   - **纯自动可验票**（无 `人工：` 项）：验证通过后置 `Status: done`，为本票改动执行 `git commit`，汇报完工并停止。
-   - **含人工核对票**（含 `人工：` 项）：自动项通过后置 `Status: review`，**先执行一次 `git commit` 作为存档点**，汇报待核对项并停止；若打回修改直接在工作区改（便于 `git diff` 对比）；用户确认通过后补勾人工项、置 `Status: done`，将修改与状态更新用 `git commit --amend --no-edit` 合并进本票提交（仅限未推送的本地存档点，否则常规提交）。
-   - **特性收官**：当特性下全部工单均为 `done` 时，将 `spec.md` 标为 `Status: done`，把特性目录移入 `.scratch/_archive/<feature-slug>/` 并提交归档，再提示用户将特性分支合并回主分支。
+   - **`Mode: AFK` 票**（无 `人工：` 项）：验证通过后置 `Status: done`，为本票改动执行 `git commit`，汇报完工并停止。
+   - **`Mode: HITL` 票**（含 `人工：` 项）：自动项通过后置 `Status: review`，**先执行一次 `git commit` 作为存档点**，汇报待核对项并停止；若打回修改直接在工作区改（便于 `git diff` 对比）；用户确认通过后补勾人工项、置 `Status: done`，用 `git commit --amend --no-edit` 合并进本票提交（仅限未推送的本地存档点，否则常规提交）。
+   - **特性收官**：当特性下全部工单均为 `done` 时，将 `spec.md` 标为 `Status: done`，把特性目录移入 `.scratch/_archive/<feature-slug>/` 并提交归档，再提示用户按需运行 `/code-review main` 并合并特性分支回主分支。
 ```
 
 ### 3. 更新 `.gitignore`
