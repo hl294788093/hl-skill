@@ -1,7 +1,7 @@
 # 轻量级跨模型工作流设计蓝图（Antigravity + 强模型版）
 
 > [!NOTE]
-> 本蓝图基于 11 轮 `/grill-me` 需求对齐定稿，**尚未写入任何全局技能**。审阅确认后即可按需一键落地。
+> 本蓝图基于 11 轮 `/grill-me` 需求对齐定稿并经后续修订：**技能源码统一存放在本仓库（`hl-skill`）并用 Git 同步，使用时由用户手动拷贝到各 Agent 的全局技能目录**。尚未落地，审阅确认后再实现。
 
 ---
 
@@ -12,7 +12,7 @@
 | 维度 | 最终定案 |
 | :--- | :--- |
 | **切换边界** | 跨工具 + 跨模型通用：状态与规则全落在仓库纯 Markdown，Antigravity / Claude Code / Codex 均能直接读懂续作 |
-| **载体形态** | 仓库极简自解释协议（`AGENTS.md` + `.scratch/`）+ Antigravity 全局 3 个轻量入口技能（`hl-init` / `hl-spec` / `hl-implement`） |
+| **载体形态** | 仓库极简自解释协议（`AGENTS.md` + `.scratch/`）+ 3 个轻量技能（`hl-init` / `hl-spec` / `hl-implement`）的**源码存放在本仓库，作为唯一源头**，换电脑 `git pull` 即可更新，再手动拷贝到各 Agent 的全局技能目录；目标项目里只有 `AGENTS.md` 协议，无技能机制的 Agent 退回读 `AGENTS.md` |
 | **需求分档** | **双轨分档**：小改动直做并验证（零过程文档）；中大功能/跨会话任务进入 `.scratch/` 持久化流 |
 | **接力结构** | 保留 `.scratch/<feature>/spec.md` + `issues/NN-slug.md` **一票一文件**，仅简化状态词 |
 | **规则与知识层** | 砍掉 `docs/agents/` 与 `pre-commit`；`AGENTS.md` 极致轻量只写工作流协议（不含技术栈约束）；`hl-init` 一次性搭好 `docs/GLOSSARY.md`、`docs/adr/`、`.scratch/` 目录框架，词条与 ADR 内容按需补充 |
@@ -20,8 +20,9 @@
 | **验收与推进** | **严格一票一跑 + 按验收类型闭环**：由用户显式指定跑哪张票，**不自动推进下一票**；纯自动可验票验收通过直接 `done`，含 `人工：` 核对项的票停在 `review` 等确认 |
 | **Git 提交策略** | **按闭环分流提交**：纯自动票验收置 `done` 后自动 `git commit`；含 `人工：` 核对项的 `review` 票留在工作区，待用户验收通过置 `done` 后一次性 `git commit`（告别额外 `close ticket` 碎提交） |
 | **Git 与归档** | `spec` 与 `issues` 入库（仅忽略 `walk/` 截图）；特性收官后整体移入 `.scratch/_archive/<feature>/` |
-| **全局技能** | 仅包含 `hl-init`、`hl-spec`、`hl-implement` 共 3 个全局轻技能（需求澄清复用内置 `/grill-me`） |
-| **本次落地** | 先审阅本蓝图，确认后再写入 `~/.gemini/config/skills/` |
+| **技能位置** | `hl-init`、`hl-spec`、`hl-implement` 共 3 个轻技能的**源码放在本仓库并提交 Git，作为唯一源头**（需求澄清复用内置 `/grill-me`）。**分发方式为手动拷贝**：换电脑后 `git pull`，再把技能目录复制到各 Agent 的全局技能目录（Antigravity、Claude Code、Codex 等各自的目录）。目标项目仓库内不放技能文件 |
+| **技能写法** | 技能保持薄：只负责触发与参数解析，工单协议以 `AGENTS.md` 为唯一事实来源，避免多份副本漂移 |
+| **本次落地** | 先审阅本蓝图，确认后再在本仓库创建技能并提交；拷贝到各 Agent 全局目录由用户手动完成 |
 
 ---
 
@@ -194,16 +195,33 @@ Blocked by: none
 
 ---
 
-## 6. Antigravity 全局 3 技能规划
+## 6. 本仓库内 3 技能规划与分发
 
-3 个技能将存放在 Antigravity 全局配置目录 `~/.gemini/config/skills/` 下，按需渐进式加载（平时不占上下文窗口）：
+本仓库（`hl-skill`）是技能的**源码仓库**：3 个技能在此编写、迭代、提交，按需渐进式加载（平时不占上下文窗口）。具体子目录布局在落地时再定，逻辑结构如下：
 
 ```text
-C:\Users\11090\.gemini\config\skills\
-├── hl-init\SKILL.md         ← 工作流骨架初始化
-├── hl-spec\SKILL.md         ← 需求定案与拆票
-└── hl-implement\SKILL.md    ← 按指定票号单票实现、提交与收官归档
+hl-skill/
+├── hl-init/SKILL.md         ← 工作流骨架初始化
+├── hl-spec/SKILL.md         ← 需求定案与拆票
+├── hl-implement/SKILL.md    ← 按指定票号单票实现、提交与收官归档
+└── HL工作流技能方案.md       ← 本方案
 ```
+
+### 分发流程（手动）
+
+```text
+本仓库 git pull（任意电脑）
+   └─ 手动拷贝 hl-*/ 目录 → 各 Agent 的全局技能目录
+        ├─ Antigravity：~/.gemini/config/skills/
+        ├─ Claude Code：~/.claude/skills/
+        └─ Codex 等：各自的全局技能目录（以其最新文档为准）
+```
+
+> [!NOTE]
+> - 本仓库是唯一源头，**只改这里，不直接改全局目录里的副本**，避免多台电脑、多个 Agent 之间漂移。
+> - 每次更新技能后，需要重新拷贝覆盖到各 Agent 全局目录才会生效。
+> - 目标项目只通过 `/hl-init` 落下 `AGENTS.md` 与目录骨架，不携带技能文件。别人或未安装技能的 Agent 在该项目里仍可靠 `AGENTS.md` 协议续作（见第 7 节）。
+> - 各 Agent 的全局技能目录路径与 `SKILL.md` 格式兼容性，落地时再逐个核对。
 
 ### 技能 1：`hl-init`（工作流骨架初始化）
 - **何时使用**：新建项目、或想把一个已有仓库接入这套轻量工作流时，直接输入 `/hl-init`。
@@ -252,4 +270,4 @@ C:\Users\11090\.gemini\config\skills\
 | 小修小补 / 明确小 Bug | 直接提需求（走轻轨，零 `.scratch` 文档） |
 | 中大需求想先聊清方案 | 先 `/grill-me`，聊完直接输入 `/hl-spec`（无需额外提示词） |
 | 开新会话 / 换模型做指定工单 | 直接输入 `/hl-implement 01` 或 `/hl-implement 01-xxx.md`（每次只跑这一票） |
-| 在 Claude Code / Codex 里接着干 | 直接说「读 `AGENTS.md`，按协议做 `.scratch/<feat>/issues/01-xxx.md`」 |
+| 在 Claude Code / Codex 里接着干 | 已拷贝技能到该 Agent 全局目录：同样输入 `/hl-implement 01`；未安装技能：直接说「读 `AGENTS.md`，按协议做 `.scratch/<feat>/issues/01-xxx.md`」 |

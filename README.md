@@ -11,7 +11,9 @@
 - **一票一文件，一票一跑**：每张工单是独立文件。用户指定跑哪一张，agent 不会自动推进下一张。
 - **按验收类型闭环**：纯自动可验的票通过后置 `done` 并自动 `git commit`。含 `人工：` 核对项的票停在 `review`，用户确认后再一次性提交。
 
-## 三个全局技能
+## 三个技能与分发方式
+
+本仓库是技能的**源码仓库**，也是唯一源头：只在这里编写、迭代、提交。换电脑后 `git pull`，再把 `hl-*/` 目录**手动拷贝**到各 Agent 的全局技能目录（Antigravity `~/.gemini/config/skills/`、Claude Code `~/.claude/skills/`，Codex 等以其文档为准）。目标项目里不放技能文件，只通过 `/hl-init` 落下 `AGENTS.md` 与目录骨架。
 
 | 技能 | 作用 |
 | :--- | :--- |
@@ -19,7 +21,7 @@
 | `/hl-spec` | 承接 `/grill-me` 的定案结论，生成 `spec.md`，并拆成垂直、可独立验证的 `issues/NN-slug.md` |
 | `/hl-implement <票号>` | 执行指定的一张工单：实现、逐项验证、更新状态，并按闭环规则提交。特性全部完成后归档 |
 
-需求澄清复用 Antigravity 内置的 `/grill-me`。
+需求澄清复用 Antigravity 内置的 `/grill-me`。技能更新后需重新拷贝覆盖到各 Agent 全局目录才会生效；只改本仓库，不直接改全局副本。
 
 ## 工作流程
 
@@ -65,6 +67,9 @@
 | 小修小补 | 直接提需求 |
 | 中大需求先聊清方案 | `/grill-me`，然后 `/hl-spec` |
 | 开新会话或换模型做某张票 | `/hl-implement 01` |
-| 在 Claude Code / Codex 中续作 | 说「读 `AGENTS.md`，按协议做 `.scratch/<feat>/issues/01-xxx.md`」 |
+| 在 Claude Code / Codex 中续作 | 已拷贝技能：`/hl-implement 01`；未安装技能：说「读 `AGENTS.md`，按协议做 `.scratch/<feat>/issues/01-xxx.md`」 |
 
-> 完整设计蓝图编写中，定稿后会补充到本仓库。
+## 文档
+
+- [HL工作流技能方案.md](HL工作流技能方案.md)：完整设计蓝图（定案、模板、技能规格）。
+- [HL工作流方案对话记忆.md](HL工作流方案对话记忆.md)：决策过程与否决项记录。
