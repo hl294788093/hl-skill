@@ -1,7 +1,7 @@
 # 轻量级跨模型工作流设计蓝图（Antigravity + 强模型版）
 
 > [!NOTE]
-> 本蓝图基于 11 轮 `/grill-me` 需求对齐定稿并经后续修订：**技能源码统一存放在本仓库（`hl-skill`）并用 Git 同步，使用时由用户手动拷贝到各 Agent 的全局技能目录**。尚未落地，审阅确认后再实现。
+> 本蓝图基于 11 轮 `/grill-me` 需求对齐定稿并经后续修订：**技能源码统一存放在本仓库（`hl-skill`）并用 Git 同步，使用时由用户手动拷贝到各 Agent 的全局技能目录**。已在本仓库落地（见 `hl-init/`、`hl-spec/`、`hl-implement/`）。
 
 ---
 
@@ -214,14 +214,14 @@ hl-skill/
    └─ 手动拷贝 hl-*/ 目录 → 各 Agent 的全局技能目录
         ├─ Antigravity：~/.gemini/config/skills/
         ├─ Claude Code：~/.claude/skills/
-        └─ Codex 等：各自的全局技能目录（以其最新文档为准）
+        └─ Codex：~/.agents/skills/（或旧版 ~/.codex/skills/）
 ```
 
 > [!NOTE]
 > - 本仓库是唯一源头，**只改这里，不直接改全局目录里的副本**，避免多台电脑、多个 Agent 之间漂移。
 > - 每次更新技能后，需要重新拷贝覆盖到各 Agent 全局目录才会生效。
 > - 目标项目只通过 `/hl-init` 落下 `AGENTS.md` 与目录骨架，不携带技能文件。别人或未安装技能的 Agent 在该项目里仍可靠 `AGENTS.md` 协议续作（见第 7 节）。
-> - 各 Agent 的全局技能目录路径与 `SKILL.md` 格式兼容性，落地时再逐个核对。
+> - 三者均采用标准 `<skill-name>/SKILL.md` + `name`/`description` YAML frontmatter 格式，一份源码直接通用。
 
 ### 技能 1：`hl-init`（工作流骨架初始化）
 - **何时使用**：新建项目、或想把一个已有仓库接入这套轻量工作流时，直接输入 `/hl-init`。

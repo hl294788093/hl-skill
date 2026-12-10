@@ -13,7 +13,13 @@
 
 ## 三个技能与分发方式
 
-本仓库是技能的**源码仓库**，也是唯一源头：只在这里编写、迭代、提交。换电脑后 `git pull`，再把 `hl-*/` 目录**手动拷贝**到各 Agent 的全局技能目录（Antigravity `~/.gemini/config/skills/`、Claude Code `~/.claude/skills/`，Codex 等以其文档为准）。目标项目里不放技能文件，只通过 `/hl-init` 落下 `AGENTS.md` 与目录骨架。
+本仓库是技能的**源码仓库**，也是唯一源头：只在这里编写、迭代、提交。换电脑后 `git pull`，再把 `hl-*/` 目录**手动拷贝**到各 Agent 的全局技能目录：
+
+- **Antigravity**：`~/.gemini/config/skills/`
+- **Claude Code**：`~/.claude/skills/`
+- **Codex**：`~/.agents/skills/`（或旧版 `~/.codex/skills/`）
+
+目标项目里不放技能文件，只通过 `/hl-init` 落下 `AGENTS.md` 与目录骨架。
 
 | 技能 | 作用 |
 | :--- | :--- |
@@ -22,6 +28,22 @@
 | `/hl-implement <票号>` | 执行指定的一张工单：实现、逐项验证、更新状态，并按闭环规则提交。特性全部完成后归档 |
 
 需求澄清复用 Antigravity 内置的 `/grill-me`。技能更新后需重新拷贝覆盖到各 Agent 全局目录才会生效；只改本仓库，不直接改全局副本。
+
+### 手动拷贝示例
+
+在仓库根目录执行（按需替换目标目录）：
+
+```powershell
+# Windows PowerShell（示例：拷贝到 Antigravity 全局技能目录）
+Copy-Item -Recurse -Force hl-init, hl-spec, hl-implement "$HOME\.gemini\config\skills\"
+```
+
+```bash
+# macOS / Linux（示例：拷贝到 Claude Code / Codex 全局技能目录）
+cp -r hl-init hl-spec hl-implement ~/.claude/skills/
+# 或
+cp -r hl-init hl-spec hl-implement ~/.agents/skills/
+```
 
 ## 工作流程
 
@@ -72,4 +94,3 @@
 ## 文档
 
 - [HL工作流技能方案.md](HL工作流技能方案.md)：完整设计蓝图（定案、模板、技能规格）。
-- [HL工作流方案对话记忆.md](HL工作流方案对话记忆.md)：决策过程与否决项记录。
