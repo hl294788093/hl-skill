@@ -90,6 +90,7 @@ cp -r hl-init hl-spec hl-implement ~/.agents/skills/
 | 中大需求先聊清方案 | `/grill-me`，然后 `/hl-spec` |
 | 已有现成方案文档直接拆票 | `/hl-spec docs/方案.md`（或 `@[方案.md]`） |
 | 开新会话或换模型做某张票 | `/hl-implement 01` |
+| 忘了上次跑到哪张票 | `/hl-implement`（展示进度并推荐下一票，确认后开跑） |
 | 在 Claude Code / Codex 中续作 | 已拷贝技能：`/hl-implement 01`；未安装技能：说「读 `AGENTS.md`，按协议做 `.scratch/<feat>/issues/01-xxx.md`」 |
 
 ## 文档
