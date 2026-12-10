@@ -6,10 +6,10 @@
 
 ## 核心原则
 
-- **技能壳子轻量，方法论 100% 对齐**：状态与规则全落在仓库纯 Markdown（`AGENTS.md` + `.scratch/`）；完整保留先探代码库、7 节零猜测保真 Spec（含编号 User Stories 与 Testing Seams）、Tracer Bullet 垂直切片、两阶段门禁 Quiz 与 100% 故事覆盖校验。
-- **只定工作流与契约，不干扰强模型发挥**：`hl-implement` 只管结果契约验收与 Git 闭环，绝不强加编码步进微管理；需要严格 Matt Pocock 垂直红→绿 TDD 时由用户显式调用 `hl-tdd-implement`，需要双轴审查时显式调用 `/code-review`。
+- **技能壳子轻量，方法论 100% 对齐**：状态与规则全落在仓库纯 Markdown（`AGENTS.md` + `.scratch/`）；完整保留先探代码库、7 节零猜测保真 Spec（只锁外部契约、不锁内部实现，含编号 User Stories 与分层验证）、Tracer Bullet 垂直切片、两阶段门禁 Quiz 与 100% 故事覆盖校验。
+- **只定工作流与契约，不干扰强模型发挥**：`hl-implement` 只管外部契约验收与 Git 闭环，内部模块设计与重构完全放权；需要 Seam 驱动垂直 TDD（Red → Green → Refactor）时由用户显式调用 `hl-tdd-implement`，需要双轴审查时显式调用 `/code-review`。
 - **双轨分档**：小改动、明确 Bug 直接做并验证（零过程文档）；中大功能或需跨会话的任务进入 `.scratch/` 持久化流程。
-- **一票一文件，一票一跑**：每张工单是独立文件，显式标注 `Mode: AFK | HITL`、`Blocked by` 与 `Test seam`。用户指定跑哪一张，agent 不会自动推进下一张。
+- **一票一文件，一票一跑**：每张工单是独立文件，显式标注 `Mode: AFK | HITL`、`Blocked by` 与可选 `Test seam`。用户指定跑哪一张，agent 不会自动推进下一张。
 - **特性分支 + 存档点提交**：重轨在特性分支 `feat/<feature>` 上推进。`Mode: AFK` 票通过后置 `done` 并自动 `git commit`；`Mode: HITL` 票置 `review` 并先 commit 留存档点（打回修改可清晰看 `git diff`），用户确认后用 `git commit --amend` 把 `done` 合并进同一条提交。
 
 ## 四个技能与分发方式
@@ -27,7 +27,7 @@
 | `/hl-init` | 初始化仓库：生成或无损合并极简 `AGENTS.md`，更新 `.gitignore`，预建 `docs/GLOSSARY.md`、`docs/adr/`、`.scratch/` |
 | `/hl-spec` | 先探代码库并承接 `/grill-me` 结论、需求描述或现成方案文档，落盘 7 节零猜测保真 `spec.md`（同步提议沉淀 Glossary/ADR），展示切片总表并 Quiz 确认后再批量落盘垂直切片 `issues/NN-slug.md` |
 | `/hl-implement <票号>` | 单票标准执行（**零干扰强模型发挥**）：直读 `spec`、工单与 `References` 源章节，按结果契约实现与验收，按 `AFK/HITL` 闭环提交，全票完工后归档 |
-| `/hl-tdd-implement <票号>` | 单票严格 TDD 执行（**对齐 Matt Pocock 垂直红→绿循环**）：在预商定 `Test seam` 上一次一个垂直测试切片推进，适合核心算法、状态机与复杂业务逻辑票 |
+| `/hl-tdd-implement <票号>` | 单票严格 TDD 执行（**Seam 驱动垂直 Red → Green → Refactor 循环**）：在约定公共 `Test seam` 上按行为切片垂直推进、允许绿灯后即时重构，适合核心算法、状态机与复杂业务逻辑票 |
 
 需求澄清复用内置 `/grill-me`，双轴代码审查由用户按需显式调用 `/code-review`。技能更新后需重新拷贝覆盖到各 Agent 全局目录才会生效；只改本仓库，不直接改全局副本。
 
@@ -57,7 +57,7 @@ cp -r hl-init hl-spec hl-implement hl-tdd-implement ~/.agents/skills/
                          ┌────────────────────┴────────────────────┐
                          ▼                                         ▼
               /hl-implement <票号>                     /hl-tdd-implement <票号>
-           （常规/UI，零干扰强模型发挥）             （核心逻辑，垂直红→绿 TDD）
+           （常规/UI，零干扰强模型发挥）         （核心逻辑，垂直 Red→Green→Refactor TDD）
                          └────────────────────┬────────────────────┘
                                               ▼
                Mode: AFK  → done + 自动 commit

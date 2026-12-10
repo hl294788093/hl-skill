@@ -9,12 +9,12 @@
 
 1. **技能壳子轻量，但工程方法论 100% 对齐 Matt Pocock**
    - **裁壳子**：去掉平台适配层（`docs/agents/*`）、远端 Issue 托管同步与分诊标签（`/triage`）、Git 钩子、`/wayfinder` 静态地图、多 Worktree 集群调度；仓库里仅留一份极简 `AGENTS.md` 与纯 Markdown 状态目录 `.scratch/`，换工具（Antigravity / Claude Code / Codex）与换模型零摩擦续作。
-   - **留内核**：在方案设计、计划拆票、单票契约、验收闭环上 **100% 对齐 Matt Pocock 工程方法论**——先探代码库、深模块与 Seam 外边界设计、`grill-with-docs` 即时术语/ADR 沉淀、`/to-spec` 7 节零猜测保真规格（含详尽编号 User Stories + Testing Decisions Seams/Prior Art + 反脆路径约束）、`/to-tickets` Tracer Bullet 垂直切片与 Draft→Quiz→Publish 两阶段门禁 + 100% 故事覆盖校验 + `Mode: AFK | HITL`、`/implement` No-Redesign 纪律、`/tdd` Seam 驱动垂直红绿循环、`/code-review` 双轴审查。
+   - **留内核**：在方案设计、计划拆票、单票契约、验收闭环上对齐 Matt Pocock 工程方法论核心——先探代码库、只锁外部契约不锁内部实现、`grill-with-docs` 即时术语/ADR 沉淀、`/to-spec` 7 节零猜测保真规格（含详尽编号 User Stories + 分层 Testing Decisions + 反脆路径约束）、`/to-tickets` Tracer Bullet 垂直切片与 Draft→Quiz→Publish 两阶段门禁 + 100% 故事覆盖校验 + `Mode: AFK | HITL`、`/implement` 外部契约守护、Seam 驱动垂直 Red→Green→Refactor TDD、`/code-review` 双轴审查。
 2. **只定工作流与契约，不干扰强模型编码发挥**
-   - **工作流层**（`hl-init` / `hl-spec` / `hl-implement`）只管需求保真、模块与接缝契约、拆票门禁、结果导向验收、Git 分支与提交闭环，绝不强加编码步进微管理，放手让强模型按最优方式组织代码。
+   - **工作流层**（`hl-init` / `hl-spec` / `hl-implement`）只管需求保真、外部行为与协议契约、拆票门禁、结果导向验收、Git 分支与提交闭环；**绝不锁死内部代码组织，不设伪量化行数红线或特定技术形态拆票规则**，放手让强模型按最优方式组织代码。
    - **技法与审查层**彻底正交，由用户按任务风险显式决定何时启用：
      - 常规业务 / UI / 联调票 → 用 `/hl-implement`（零干扰强模型直出）；
-     - 核心算法 / 复杂状态机 / 高风险业务逻辑票 → 用 `/hl-tdd-implement`（严格按 Matt Pocock 垂直红→绿 TDD 实现）；
+     - 核心算法 / 复杂状态机 / 高风险业务逻辑票 → 用 `/hl-tdd-implement`（Seam 驱动垂直 Red → Green → Refactor TDD，允许绿灯后即时整理重构）；
      - 重票复核或特性合并主分支前 → 显式调用 `/code-review`（Standards + Spec 双轴审查）。
 
 ---
@@ -27,9 +27,9 @@
 | **载体形态** | 仓库极简自解释协议（`AGENTS.md` + `.scratch/`）+ 4 个轻量技能（`hl-init` / `hl-spec` / `hl-implement` / `hl-tdd-implement`）的**源码存放在本仓库，作为唯一源头**，换电脑 `git pull` 后手动拷贝到各 Agent 全局技能目录；目标项目里只有 `AGENTS.md` 协议，无技能机制的 Agent 退回读 `AGENTS.md` |
 | **需求分档** | **双轨分档**：小改动直做并验证（零过程文档）；中大功能/跨会话任务进入 `.scratch/` 持久化流 |
 | **保真标准** | **零猜测保真**：把 `spec.md` + 单张工单交给一个完全没看过前序对话的新模型，无需猜测即可做出一致实现；纯对话 100% 独立落盘，仓库内源方案文档保真承接 + 超长明细精确章节锚点直读 |
-| **拆票门禁** | **两阶段门禁（Draft → Quiz → Publish）**：阶段一先探代码库、沉淀新术语/ADR、落盘 7 节 `spec.md` 并展示切片计划总表（含 User Stories 100% 覆盖核对）且向用户 Quiz（粒度、依赖边、`AFK/HITL` 与 `Test seam`），经确认后阶段二批量落盘 `issues/NN-<slug>.md` |
+| **拆票门禁** | **两阶段门禁（Draft → Quiz → Publish）**：阶段一先探代码库、沉淀新术语/ADR、落盘 7 节 `spec.md` 并展示切片计划总表（含 User Stories 100% 覆盖核对）且向用户 Quiz（粒度、依赖边、`AFK/HITL` 与执行方式/可选 `Test seam`），经确认后阶段二批量落盘 `issues/NN-<slug>.md` |
 | **规则与知识层** | 砍掉 `docs/agents/` 与 `pre-commit`；`AGENTS.md` 极致轻量只写工作流协议（不含技术栈约束）；`hl-init` 预建 `docs/GLOSSARY.md`、`docs/adr/`、`.scratch/` 骨架；`hl-spec` 阶段即同步提议沉淀新术语与重大 ADR |
-| **执行双模式** | **零干扰标准执行 vs 严格 TDD 正交分离**：`/hl-implement` 不干预编码步进、按结果契约交付；`/hl-tdd-implement` 严格按 Matt Pocock Seam 驱动垂直红→绿 TDD 循环执行；两者均不自动调用 `/tdd` 或 `/code-review` |
+| **执行双模式** | **零干扰标准执行 vs 严格 TDD 正交分离**：`/hl-implement` 只守外部契约与验收标准，内部设计与验证层次完全放权；`/hl-tdd-implement` 按 Seam 驱动垂直 Red → Green → Refactor 循环执行；两者均不自动调用 `/tdd` 或 `/code-review` |
 | **验收与推进** | **严格一票一跑 + `Mode: AFK \| HITL` 分流闭环**：由用户显式指定跑哪张票，**不自动推进下一票**；`AFK` 票验收通过直接 `done`，`HITL` 票停在 `review` 等人工确认 |
 | **Git 提交策略** | **特性分支 + 存档点 + `amend` 合流**：重轨在特性分支 `feat/<feature-slug>` 上推进；`AFK` 票置 `done` 后自动 `git commit`；`HITL` 票置 `review` 后**先 `git commit` 留存档点**（打回修改直接 `git diff` 对比），用户确认通过置 `done` 后用 `git commit --amend --no-edit` 合并进本票提交（仅限未推送本地存档点） |
 | **Git 与归档** | `spec` 与 `issues` 入库（仅忽略 `walk/` 截图）；特性收官后整体移入 `.scratch/_archive/<feature>/` 并提示合并前可显式运行 `/code-review main` |
@@ -42,9 +42,9 @@
 | :--- | :--- | :--- |
 | `/to-spec` 7 节保真结构 + 编号 User Stories + Testing Decisions | **100% 对齐**（融入 `hl-spec`） | 方案清晰保真、机械化校验需求覆盖率与测试接缝的核心支柱 |
 | `/to-tickets` Tracer Bullet + Draft/Quiz/Publish + AFK/HITL + DAG | **100% 对齐**（融入 `hl-spec`） | 防止水平分层与拆票跑偏，先审草案再落全票 |
-| `codebase-design` 深模块与 Seam 理念 | **取神去形**（2 行启发式原则融入 `hl-spec`） | 定好外边界与 Seam，尊重项目自然词汇，不为套概念制造多余 Adapter |
+| `codebase-design` 深模块与 Seam 理念 | **取神去形**（融入 `hl-spec` 契约原则） | 只锁外部行为与协议契约，内部模块组织留给实现期自由发挥，不为套概念制造多余抽象 |
 | `/grill-with-docs` 即时沉淀 Glossary/ADR | **100% 对齐**（融入 `hl-spec` 阶段一） | 弥补内置无状态 `/grill-me`，从第 01 票起即有正式术语与 ADR |
-| `/tdd` Seam 驱动垂直红绿循环 | **独立进 `hl-tdd-implement`** | 高风险核心逻辑按需启用，不干扰 `/hl-implement` 常规与 UI 票强模型发挥 |
+| `/tdd` Seam 驱动垂直 TDD 循环 | **独立进 `hl-tdd-implement`**（升级为 Red→Green→Refactor） | 高风险核心逻辑按需启用，允许绿灯后即时重构，不干扰 `/hl-implement` 常规与 UI 票强模型发挥 |
 | `/code-review` 双轴（Standards + Spec）审查 | **保持独立手动触发** | 避免每票拉起双子代理的高开销，重票后或合并 `main` 前由用户显式调用 |
 | `docs/agents/*`（issue-tracker / triage-labels / domain） | **裁剪并入极简 `AGENTS.md`** | 消除多文件跳转，强模型一页读完即懂 |
 | 远端 Tracker 同步、`/triage` 标签、`.githooks/pre-commit`、`/wayfinder` | **裁剪** | 纯 Markdown 零外围依赖，强模型实时探索代码库更准 |
@@ -104,13 +104,13 @@ flowchart TD
 
     SpecS1["/hl-spec 阶段一：探索代码库 → 沉淀 Glossary/ADR → 落盘 7 节 spec.md → 展示切片总表并 Quiz 三问"] --> Gate{"用户评审确认？"}
     Gate -->|"调整粒度 / 依赖 / AFK-HITL"| SpecS1
-    Gate -->|"确认"| SpecS2["/hl-spec 阶段二：过 6 项自检 → 批量落盘 issues/01..NN.md → 汇报并停止"]
+    Gate -->|"确认"| SpecS2["/hl-spec 阶段二：过 5 项自检 → 批量落盘 issues/01..NN.md → 汇报并停止"]
 
     SpecS2 --> PickMode{"用户选择本票执行方式"}
     PickMode -->|"常规业务 / UI / 联调（零干扰）"| RunStd["/hl-implement <票号>"]
     PickMode -->|"核心逻辑 / 复杂状态机（严格 TDD）"| RunTDD["/hl-tdd-implement <票号>"]
 
-    RunStd --> Exec["切入 feat/<feature> → 读 spec + 工单 + References 源章节 → 置 in-progress → No-Redesign 实现与验收"]
+    RunStd --> Exec["切入 feat/<feature> → 读 spec + 工单 + References 源章节 → 置 in-progress → 守外部契约、内部放权实现与验收"]
     RunTDD --> Exec
 
     Exec --> Mode{"本票 Mode"}
@@ -182,19 +182,18 @@ Status: in-progress
 2. As an <actor>, I want <action/feature>, so that <benefit>.
 
 ## Implementation Decisions
-（基于代码库探索编写；凡是新模型无法凭空推导的细节必须写实，禁止为追求简短而省略；
- 尽量不写死尚未创建或易过期的文件路径与碎代码片段——比散文更精确的 Schema、状态机、Reducer 或核心类型定义可直接内联并注明出处）
-- **模块与接口边界**：新建或修改哪些深模块、公共接口契约、关键不变量、错误模式与协作边界
-- **已拍板决策与 ADR 关联**：关键技术/产品/交互拍板及其理由（防止后续模型推翻或自作主张）
-- **数据模型、契约与业务规则**：核心实体、字段名、枚举、存储/Codec 格式、API/Store 契约、公式、状态流转与权限/校验规则
+（基于代码库探索编写；只锁外部硬契约，不锁内部代码组织——凡是新模型无法凭空推导的外部/业务细节必须写实，内部实现结构交由执行阶段自主决断）
+- **已拍板决策与 ADR 关联**：关键技术选型、产品/交互拍板及其理由（防止后续模型静默推翻）
+- **外部契约与业务规则**：核心实体、字段名、枚举、存储/Codec 格式、对外 API/协议契约、业务公式、状态流转与权限/校验规则
 - **UI 布局与交互口径**（如有 UI）：页面/面板分区、核心交互与快捷键、空态/加载态/禁用态/错误态及联动逻辑（必要时配 ASCII 草图或状态图）
 - **边界条件与兼容性**：极端输入、失败降级、历史数据迁移或兼容口径
+- **既有代码接入点**（可选，非约束性参考）：需复用的既有模块或惯例；仅定位真实入口，不预先锁死新代码的内部拆分
 
 ## Testing Decisions
-- **好测试原则**：围绕公共 Seam 验证外部行为，不测私有实现细节、不 mock 内部协作者、不写同义反复断言
-- **预商定测试接缝（Pre-agreed Seams）**：列出核心逻辑/状态/接口模块对应的公共 Seam（优先复用代码库既有 seam、数量越少越好），每条注明“能抓什么 / 会漏什么”
+- **验证原则**：围绕外部/公共边界验证可观察行为，不耦合私有实现细节、不写同义反复断言
+- **关键验证范围**：明确哪些核心业务逻辑/状态/契约必须有自动化测试覆盖，哪些纯 UI/样式/轻交互改由静态检查/构建 + 人工或浏览器走查验证
+- **推荐测试接缝（可选）**：仅对高风险核心模块（拟走 `/hl-tdd-implement`）列出建议公共 Seam 及“能抓什么 / 会漏什么”；常规模块留给执行阶段自选最合适的验证层次
 - **既有测试先例（Prior Art）**：列出代码库中可供效仿的同类测试参考
-- **非单测走查范围**：明确哪些纯 UI 视图/样式/轻交互模块不写脆弱单测，改由静态检查/构建 + 人工或浏览器走查验证
 
 ## Out of Scope
 - 明确本期不做的范围、已否决的替代方案与禁区（Non-Goals）
@@ -213,7 +212,7 @@ Status: in-progress
 Status: todo
 Mode: AFK | HITL
 Blocked by: none
-Test seam: <对应 spec.md 中的公共测试接缝；纯 UI/配置票写 none（走构建与走查）>
+Test seam: auto
 
 ## What to Build
 用 1–2 句话说清本票交付的垂直切片 / 端到端能力，以及完工后新会话可独立验证或演示的行为。
@@ -226,14 +225,14 @@ Test seam: <对应 spec.md 中的公共测试接缝；纯 UI/配置票写 none�
 - （可选，仓库内源方案文档超长明细直读锚点）`<源文档路径>`：<精确章节号/小节名>
 
 ## Scope
-- **模块与接口边界**：<本票涉及的模块与公共接口边界；仅定位代码库既有入口时引用路径，不写死未创建文件的脆弱路径>
+- **既有接入点与外部契约**：<本票触达的代码库既有入口与必须遵守的外部接口/协议契约；不写死未创建文件路径与内部模块拆分>
 - **核心行为与细则**：
-  - <不限行数，以“新模型无需猜测”为准：写透本票专属字段/枚举、业务规则、状态流转、交互态与边界异常；仅禁止贴大段逐行实现代码或伪代码>
+  - <不限行数，以“新模型无需猜测”为准：写透本票专属外部行为、字段/枚举、业务规则、状态流转、交互态与边界异常；不预设内部代码组织，禁止贴大段逐行实现代码或伪代码>
 - **本票不做（防越界，可选）**：<明确留给后续票号的能力>
 
 ## Acceptance Criteria
-- [ ] 基线必失败 / 核心行为断言 1：<在 base commit 必失败的客观检查，或「输入/动作 → 预期结果」>
-- [ ] 边界 / 异常行为断言 2：<具体可证伪场景>
+- [ ] 核心行为断言 1：<客观可证伪的「输入/动作 → 预期结果」>
+- [ ] 边界 / 异常行为断言 2：<具体边界或失败降级场景>
 - [ ] 可演示 / 自动校验通过：<完工后新会话可独立验证的行为，及相关测试/类型检查/构建通过>
 - [ ] 人工：<仅 Mode: HITL 时填写，写明具体走查动作、设计拍板点或肉眼核对点；Mode: AFK 严禁包含此行>
 
@@ -252,7 +251,7 @@ hl-skill/
 ├── hl-init/SKILL.md            ← 工作流骨架初始化
 ├── hl-spec/SKILL.md            ← 需求保真定案与两阶段门禁拆票
 ├── hl-implement/SKILL.md       ← 单票标准执行（零干扰强模型发挥）与收官归档
-├── hl-tdd-implement/SKILL.md   ← 单票严格 TDD 执行（Matt Pocock 垂直红→绿循环）与收官归档
+├── hl-tdd-implement/SKILL.md   ← 单票严格 TDD 执行（垂直 Red→Green→Refactor）与收官归档
 ├── HL工作流技能方案.md          ← 本方案
 └── README.md                   ← 使用与分发说明
 ```
@@ -276,15 +275,15 @@ hl-skill/
 1. **`hl-init`**：幂等生成/无损合并极简 `AGENTS.md`，追加 `.gitignore`（`.scratch/*/walk/`），预建 `docs/GLOSSARY.md`、`docs/adr/` 与 `.scratch/`。
 2. **`hl-spec`**：
    - 先探代码库与既有测试先例（Prior Art），核对 `GLOSSARY` / `ADR` 冲突；
-   - 按零猜测保真原则承接对话或仓库内方案文档；以“深模块 + Seam、尊重自然词汇、不为套概念发明多余 Adapter”的轻量原则落盘 7 节 `spec.md`，同步提议沉淀新术语/ADR；
-   - **两阶段门禁**：阶段一落盘 `spec.md` 后先构思 Tracer Bullet 垂直切片草案、过 6 项自检（含 100% 故事覆盖校验），展示切片计划总表并向用户 Quiz 三问（粒度、依赖边、`AFK/HITL` 与 `Test seam`），经确认后阶段二批量落盘 `issues/01..NN.md`。
+   - 按零猜测保真原则承接对话或仓库内方案文档；严分“外部硬契约”与“内部代码组织”，只锁外部行为/协议/ADR，不锁内部实现，落盘 7 节 `spec.md` 并同步提议沉淀新术语/ADR；
+   - **两阶段门禁**：阶段一落盘 `spec.md` 后构思 Tracer Bullet 垂直切片草案、过 5 项高纯度自检（无伪行数红线与特定技术偏见，含 100% 故事覆盖校验），展示切片计划总表并向用户 Quiz 三问（粒度、依赖边、`AFK/HITL` 与执行方式/可选 `Test seam`），经确认后阶段二批量落盘 `issues/01..NN.md`。
 3. **`hl-implement`**：
    - 精准定位单票（无参展示进度与推荐下一步），切入 `feat/<feature-slug>`，直读 `spec.md` + 工单 + `## References` 源方案章节；
-   - **No-Redesign + 零干扰强模型发挥**：不强求编码步进与重构时机，仅守结果契约（满足 `Acceptance Criteria`、`User Stories Addressed` 与预商定 `Test seam` 行为测试）；
+   - **外部契约守护 + 内部完全放权**：严守外部契约、验收标准与 ADR，内部模块结构、编码/重构节奏与验证层次均由强模型自主决断；仅外部契约缺失/二义或 ADR 冲突时停下确认；
    - 按 `Mode: AFK | HITL` 安全提交并严格单票停止；全票 `done` 后归档并提示合并前可显式运行 `/code-review main`。
 4. **`hl-tdd-implement`**：
-   - 独立自包含，完整复用定位、分支、源章节直读、No-Redesign、`AFK/HITL` 提交与归档协议；
-   - 实现阶段先执行 Seam 防呆门禁（若 `Test seam: none` 先暂停确认是否临时定 Seam 或改用 `/hl-implement`），随后严格执行 Matt Pocock 垂直 Red → Green TDD 循环（只在预商定 Seam 测外部行为、一次一个垂直切片、禁止同义反复断言、红绿循环内不做重构）。
+   - 独立自包含，完整复用定位、分支、源章节直读、外部契约边界、`AFK/HITL` 提交与归档协议；
+   - 实现阶段先执行 Seam 防呆门禁（若 `Test seam: none` 先暂停确认是否临时定 Seam 或改用 `/hl-implement`），随后执行 Seam 驱动垂直 **Red → Green → Refactor** 循环（按行为切片先测后写、允许绿灯后即时重构整理、禁止水平批量写测与同义反复断言）。
 
 ---
 
