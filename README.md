@@ -24,7 +24,7 @@
 | 技能 | 作用 |
 | :--- | :--- |
 | `/hl-init` | 初始化仓库：生成或合并极简 `AGENTS.md`，更新 `.gitignore`，预建 `docs/GLOSSARY.md`、`docs/adr/`、`.scratch/` |
-| `/hl-spec` | 承接 `/grill-me` 的定案结论，生成 `spec.md`，并拆成垂直、可独立验证的 `issues/NN-slug.md` |
+| `/hl-spec` | 承接 `/grill-me` 定案结论、需求描述或现成方案文档（如 `/hl-spec docs/方案.md`），生成 `spec.md` 并拆成垂直、可独立验证的 `issues/NN-slug.md` |
 | `/hl-implement <票号>` | 执行指定的一张工单：实现、逐项验证、更新状态，并按闭环规则提交。特性全部完成后归档 |
 
 需求澄清复用 Antigravity 内置的 `/grill-me`。技能更新后需重新拷贝覆盖到各 Agent 全局目录才会生效；只改本仓库，不直接改全局副本。
@@ -88,6 +88,7 @@ cp -r hl-init hl-spec hl-implement ~/.agents/skills/
 | 新项目接入工作流 | `/hl-init` |
 | 小修小补 | 直接提需求 |
 | 中大需求先聊清方案 | `/grill-me`，然后 `/hl-spec` |
+| 已有现成方案文档直接拆票 | `/hl-spec docs/方案.md`（或 `@[方案.md]`） |
 | 开新会话或换模型做某张票 | `/hl-implement 01` |
 | 在 Claude Code / Codex 中续作 | 已拷贝技能：`/hl-implement 01`；未安装技能：说「读 `AGENTS.md`，按协议做 `.scratch/<feat>/issues/01-xxx.md`」 |
 
