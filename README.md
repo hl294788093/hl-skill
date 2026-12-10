@@ -9,7 +9,7 @@
 - **双轨分档**：小改动、明确 Bug 直接做并验证（零过程文档）；中大功能或需跨会话的任务进入 `.scratch/` 持久化流程。
 - **纯 Markdown 协议**：所有状态与规则都在仓库里（`AGENTS.md` + `.scratch/`）。Antigravity、Claude Code、Codex 都能直接读懂并续作。
 - **一票一文件，一票一跑**：每张工单是独立文件。用户指定跑哪一张，agent 不会自动推进下一张。
-- **按验收类型闭环**：纯自动可验的票通过后置 `done` 并自动 `git commit`。含 `人工：` 核对项的票停在 `review`，用户确认后再一次性提交。
+- **特性分支 + 存档点提交**：重轨在特性分支 `feat/<feature>` 上推进。纯自动可验票通过后置 `done` 并自动 `git commit`；含 `人工：` 核对项的票置 `review` 并先 commit 留存档点（打回修改可清晰看 `git diff`），用户确认后用 `git commit --amend` 把 `done` 合并进同一条提交。
 
 ## 三个技能与分发方式
 
@@ -50,11 +50,11 @@ cp -r hl-init hl-spec hl-implement ~/.agents/skills/
 ```text
 小改动 / 明确 Bug ──► 直接修改并验证（轻轨）
 
-中大功能 ──► /grill-me（需求不清时）──► /hl-spec ──► /hl-implement 01 ──► /hl-implement 02 ...
+中大功能 ──► /grill-me（需求不清时）──► /hl-spec ──► /hl-implement 01（自动切 feat/<feature>）──► ...
                                                       │
                           纯自动可验 → done + 自动 commit
-                          含人工核对 → review → 用户确认 → done + commit
-                          全票 done → spec 置 done，移入 .scratch/_archive/
+                          含人工核对 → review + 存档 commit → 打回直接改（git diff）→ 确认 → done + amend 合并
+                          全票 done → spec 置 done，移入 .scratch/_archive/，提示合并回主分支
 ```
 
 工单状态：`todo` | `in-progress` | `review` | `blocked` | `done`

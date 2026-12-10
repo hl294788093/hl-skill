@@ -18,7 +18,7 @@
 | **规则与知识层** | 砍掉 `docs/agents/` 与 `pre-commit`；`AGENTS.md` 极致轻量只写工作流协议（不含技术栈约束）；`hl-init` 一次性搭好 `docs/GLOSSARY.md`、`docs/adr/`、`.scratch/` 目录框架，词条与 ADR 内容按需补充 |
 | **执行校验** | 每票完成后逐项验证验收清单 + 更新工单勾选与简短交接备注；UI 改动可按需走查截图 |
 | **验收与推进** | **严格一票一跑 + 按验收类型闭环**：由用户显式指定跑哪张票，**不自动推进下一票**；纯自动可验票验收通过直接 `done`，含 `人工：` 核对项的票停在 `review` 等确认 |
-| **Git 提交策略** | **按闭环分流提交**：纯自动票验收置 `done` 后自动 `git commit`；含 `人工：` 核对项的 `review` 票留在工作区，待用户验收通过置 `done` 后一次性 `git commit`（告别额外 `close ticket` 碎提交） |
+| **Git 提交策略** | **特性分支 + 存档点 + `amend` 合流**：重轨在特性分支 `feat/<feature-slug>` 上推进；纯自动票验收置 `done` 后自动 `git commit`；含 `人工：` 核对项的票置 `review` 后**先 `git commit` 留存档点**（打回修改时可直接 `git diff` 对比），用户确认通过置 `done` 后用 `git commit --amend --no-edit` 合并进本票提交（仅限未推送本地存档点，既有存档点又零 `close ticket` 碎提交） |
 | **Git 与归档** | `spec` 与 `issues` 入库（仅忽略 `walk/` 截图）；特性收官后整体移入 `.scratch/_archive/<feature>/` |
 | **技能位置** | `hl-init`、`hl-spec`、`hl-implement` 共 3 个轻技能的**源码放在本仓库并提交 Git，作为唯一源头**（需求澄清复用内置 `/grill-me`）。**分发方式为手动拷贝**：换电脑后 `git pull`，再把技能目录复制到各 Agent 的全局技能目录（Antigravity、Claude Code、Codex 等各自的目录）。目标项目仓库内不放技能文件 |
 | **技能写法** | 技能保持薄：只负责触发与参数解析，工单协议以 `AGENTS.md` 为唯一事实来源，避免多份副本漂移 |
@@ -98,32 +98,34 @@ flowchart TD
     Spec --> Impl["用户指定票号运行 hl-implement（如 01 或 01-xxx.md）"]
     Impl --> Resolve{"定位工单"}
     Resolve -->|"匹配多张同名票（如多个 01）或未传参"| PickList["列出清单由用户选择目标票"]
-    PickList --> Exec["置 in-progress 并实现本票（UI 改动可按需走查）"]
+    PickList --> Exec["切入特性分支 feat/<feature> → 置 in-progress 并实现本票"]
     Resolve -->|"唯一匹配"| Exec
     Exec --> Check["逐项验证验收清单 + 更新勾选与 ## Comments"]
     Check --> Verify{"票内是否含「人工：」核对项？"}
     Verify -->|"否（纯自动可验）"| AutoDone["置 Status: done → 自动 git commit → 汇报完工并停止"]
-    Verify -->|"是（需人工/UI 体验确认）"| WaitReview["置 Status: review（不提交，留工作区）→ 向用户汇报并停止"]
-    WaitReview -->|"用户确认通过"| ManualDone["补勾人工项、置 Status: done → 一次性 git commit"]
+    Verify -->|"是（需人工/UI 体验确认）"| WaitReview["置 Status: review → 先 git commit 留存档点 → 汇报待核对项并停止"]
+    WaitReview -->|"打回修改"| FixReview["工作区直接修改（git diff 清晰对比）并复验 → 再等确认"]
+    FixReview --> WaitReview
+    WaitReview -->|"用户确认通过"| ManualDone["补勾人工项、置 Status: done → git commit --amend 合并进本票提交"]
 
     AutoDone --> More{"该特性是否全票 done？"}
     ManualDone --> More
     More -->|"否"| WaitNext["结束本轮，等待用户下次指定 /hl-implement 下一票"]
-    More -->|"全票 done"| Archive["收官：spec 置 done → 移入 .scratch/_archive/ 并提交 → 按需提示沉淀 docs/GLOSSARY 或 ADR"]
+    More -->|"全票 done"| Archive["收官：spec 置 done → 移入 .scratch/_archive/ 并提交 → 提示合并特性分支与按需沉淀 GLOSSARY/ADR"]
 ```
 
 ---
 
 ## 5. 标准模板规范
 
-### 5.1 `AGENTS.md` 极简纯工作流模板（跨工具通用入口，约 24 行，不含技术栈约束）
+### 5.1 `AGENTS.md` 极简纯工作流模板（跨工具通用入口，约 25 行，不含技术栈约束）
 
 ```markdown
 # 工作流协议
 
 ## 双轨分档
 - **轻轨**：小修小补、明确 Bug 或单步可控改动 → 直接修改并验证，不创建 `.scratch/` 文档。
-- **重轨**：多步骤、方案待定或需跨会话/换模型接力的功能 → 在 `.scratch/<feature-slug>/` 下追踪。
+- **重轨**：多步骤、方案待定或需跨会话/换模型接力的功能 → 在 `.scratch/<feature-slug>/` 下追踪，并在特性分支 `feat/<feature-slug>` 上推进。
 
 ## 领域文档
 - 设计或修改不熟悉的模块前，先查看 `docs/GLOSSARY.md` 与 `docs/adr/`（尚无具体条目或文件则直接跳过）。
@@ -137,12 +139,12 @@ flowchart TD
 
 ## 工单执行与提交
 合法 `Status:` 取值：`todo` | `in-progress` | `review` | `blocked` | `done`。
-1. **每次仅执行用户指定的一张工单**（严禁自动开始下一张票），开工前置为 `Status: in-progress`。
+1. **每次仅执行用户指定的一张工单**（严禁自动开始下一张票），开工前确保位于特性分支 `feat/<feature-slug>` 并置为 `Status: in-progress`。
 2. 实现后逐项验证工单验收清单（如有相关测试或检查一并跑通），更新勾选并在 `## Comments` 追加简明记录。
 3. 闭环与提交：
    - **纯自动可验票**（无 `人工：` 项）：验证通过后置 `Status: done`，为本票改动执行 `git commit`，汇报完工并停止。
-   - **含人工核对票**（含 `人工：` 项）：自动项通过后置 `Status: review`，**改动留在工作区不提交**，汇报待核对项并停止；用户确认后补勾人工项、置 `Status: done` 并一次性 `git commit`。
-   - **特性收官**：当特性下全部工单均为 `done` 时，将 `spec.md` 标为 `Status: done`，把特性目录移入 `.scratch/_archive/<feature-slug>/` 并提交归档。
+   - **含人工核对票**（含 `人工：` 项）：自动项通过后置 `Status: review`，**先执行一次 `git commit` 作为存档点**，汇报待核对项并停止；若打回修改直接在工作区改（便于 `git diff` 对比）；用户确认通过后补勾人工项、置 `Status: done`，将修改与状态更新用 `git commit --amend --no-edit` 合并进本票提交（仅限未推送的本地存档点，否则常规提交）。
+   - **特性收官**：当特性下全部工单均为 `done` 时，将 `spec.md` 标为 `Status: done`，把特性目录移入 `.scratch/_archive/<feature-slug>/` 并提交归档，再提示用户将特性分支合并回主分支。
 ```
 
 > [!TIP]
@@ -252,13 +254,13 @@ hl-skill/
      - 接受票号（如 `01`）、文件名（如 `01-xxx.md`）或相对路径。
      - 若匹配到多个活跃特性下的同名/同号工单（例如两个活跃特性里都有 `01-...md`），**停止并列出候选清单让用户选择**，绝不擅自猜测。
      - 若用户未传参，列出当前所有活跃特性下的未完成工单清单供用户指定。
-  2. **读取上下文与前置检查**：读对应特性的 `spec.md`、目标票文件（以及已有内容的 `docs/GLOSSARY.md` / `docs/adr/`）；若 `Blocked by` 中有前置票未 `done`，先提醒用户确认后再决定是否继续。
+  2. **分支与上下文检查**：若当前在主分支（`main` / `master`），自动创建/切换到特性分支 `feat/<feature-slug>`；读取对应特性的 `spec.md`、目标票文件（以及已有内容的 `docs/GLOSSARY.md` / `docs/adr/`）；若 `Blocked by` 中有前置票未 `done`，先提醒用户确认后再决定是否继续。
   3. **单票执行与验证**：将目标票置为 `Status: in-progress` → 编码实现 → 逐项验证 Acceptance（跑项目相关测试/检查；若含 UI 改动且需走查，可按需调用浏览器子代理截图至 `walk/`）→ 更新勾选与 `## Comments`。
   4. **单票闭环、提交并停止（绝不自动开下一票）**：
      - 纯自动可验票：验证通过后直接置 `Status: done`，自动 `git commit`（仅提交本票改动，遵循简明 conventional commit 格式），汇报结果后**结束本轮**。
-     - 含 `人工：` 核对项的票：置 `Status: review`，**不执行 `git commit`（改动保留在工作区）**，向用户汇报待核对项并停止；待用户确认通过后，补勾人工项、置 `Status: done` 并一次性 `git commit`。
+     - 含 `人工：` 核对项的票：自动项通过后置 `Status: review`，**先执行一次 `git commit` 作为存档点**，向用户汇报待核对项并停止；打回修改时直接在工作区改（方便 `git diff` 对比）；待用户确认通过后，补勾人工项、置 `Status: done`，将修正与状态更新用 `git commit --amend --no-edit` 合并进本票提交（仅限未推送本地存档点，否则常规提交）。
   5. **收官归档**：若本票（或用户确认 `review` 票）置为 `done` 后，该特性下全部工单均已 `done`：
-     - 将 `spec.md` 标为 `Status: done`，把 `.scratch/<feature>/` 移入 `.scratch/_archive/<feature>/` 并提交归档；
+     - 将 `spec.md` 标为 `Status: done`，把 `.scratch/<feature>/` 移入 `.scratch/_archive/<feature>/` 并提交归档，同时提示用户将特性分支合并回主分支；
      - 检查本轮是否引入了需要沉淀到 `docs/GLOSSARY.md` 或 `docs/adr/` 的新术语/重大决策，有则给出简短建议（按需补充）。
 
 ---
