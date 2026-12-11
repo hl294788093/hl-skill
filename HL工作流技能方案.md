@@ -15,12 +15,13 @@
    - **前期定票优先吃满 Antigravity 原生能力**（单对话中档任务直接走 `/plan` + `Proceed`/`/goal`，零 `.scratch` 文档；`hl-spec` 借用可执行 Artifact 侧栏行内批注 + `Proceed` 门禁）；**执行期保持跨平台通用**（`AGENTS.md` 与 `.scratch/` 为纯 Markdown 契约）。
    - 3 个技能全设 `disable-model-invocation: true`（零常驻上下文税）；仓库 `AGENTS.md` 压到 10 行级；`GLOSSARY.md`、`docs/adr/`、`.scratch/` 按需懒创建。
 3. **工程方法论内核取精对齐 Matt Pocock（与 1、2 冲突时果断舍弃）**
-   - **保留内核**：先探代码库、7 节 `spec.md`（外部契约 SSOT + Seam 纪律 + Prior Art）、Tracer Bullet 垂直切片 + 单上下文窗口粒度 + `Blocked by` DAG + 宽重构 expand–contract、评审门禁、`domain-modeling` 术语与三条件 ADR、按需 `/tdd` 与 `/code-review`。
+   - **保留内核**：先探代码库、纯需求外部契约（4 节轻全局 `spec.md` + `R1/R2` 全局锚点 + 1–3 行高层 Seam）、Tracer Bullet 垂直切片 + 单上下文窗口粒度 + `Blocked by` DAG + 破坏性迁移期 expand–contract、Artifact 评审门禁、`domain-modeling` 术语与三条件 ADR、按需 `/tdd` 与 `/code-review`。
    - **基于原则 1 & 2 舍弃**：
+     - 舍弃 `User Stories` / `Prior Art` /「能抓什么/会漏什么」八股、`Implementation Decisions` 实现向标题与常规需求的预重构前置票；
      - 舍弃独立 `hl-tdd-implement` 技能（不再复制整套工单闭环，需要 TDD 时直接组合 `/tdd`）；
-     - 舍弃工单级 `Test seam` 字段与 `hl-implement` 内的 Seam 变更审批门禁（Seam 留在 `spec.md` 与 `/tdd`）；
+     - 舍弃工单级 `Test seam` 字段与 `hl-implement` 内的 Seam 变更审批门禁（Seam 精简为 `spec.md` 内 1–3 行验证边界）；
      - 舍弃 5 项红牌形式自检与 User Stories 100% 编号对账表；
-     - 舍弃膨胀的四段式工单 `## Scope`（`spec.md` 为 SSOT，工单只做轻量索引 + 可证伪验收断言）；
+     - 舍弃膨胀的四段式工单 `## Scope`（实行三层零重复：跨票进 `spec.md` 的 `R#`、单票独占进工单 `## 需求细节` 且可省略、AC 保持 3–5 条端到端断言）；
      - 舍弃 `hl-init` 预建空 `GLOSSARY.md` / `.gitkeep`（改为懒创建）；
      - 舍弃多平台 Tracker 适配层（`docs/agents/*`）、`/triage`、`/wayfinder`、多 Worktree 调度。
 
@@ -74,13 +75,13 @@ flowchart TD
 
 由 [`hl-init/SKILL.md`](hl-init/SKILL.md) 幂等写入，仅含三轨分流与规划前容量早拦截（高门槛 3+ 独立阶段/跨天/跨 Agent、单票规划豁免）、领域文档懒读与 ADR 冲突必提、外部契约优先、一票一跑与 AFK/HITL/归档闭环，零技术栈约束。
 
-### 3.2 `.scratch/<feature>/spec.md`（7 节外部契约 SSOT）
+### 3.2 `.scratch/<feature>/spec.md`（4 节轻全局需求契约）
 
-由 [`hl-spec/SKILL.md`](hl-spec/SKILL.md) 经阶段一可执行 Artifact 评审确认后，在阶段二随工单一次性落盘：`Problem Statement` / `Solution` / `User Stories` / `Implementation Decisions`（只锁外部契约与已拍板决策，不锁内部拆分）/ `Testing Decisions`（约定 Seam + Prior Art）/ `Out of Scope` / `Further Notes`。
+由 [`hl-spec/SKILL.md`](hl-spec/SKILL.md) 经阶段一可执行 Artifact（表块分离：4 节 `spec` + 单行拓扑总表 + 分块单票明细）评审确认后，在阶段二随工单一次性无损落盘：`背景与目标` / `全局规则与外部契约`（`R1` / `R2` 编号，仅放跨票共享规则，不锁内部实现）/ `验证边界 (Seam)`（1–3 行）/ `不做范围与已否决项`。
 
-### 3.3 `.scratch/<feature>/issues/NN-<slug>.md`（极简垂直切片工单）
+### 3.3 `.scratch/<feature>/issues/NN-<slug>.md`（自包含纯需求垂直切片工单）
 
-由 [`hl-spec/SKILL.md`](hl-spec/SKILL.md) 阶段二经 `Proceed` 确认后随 `spec.md` 一次性落盘：
+由 [`hl-spec/SKILL.md`](hl-spec/SKILL.md) 阶段二经 `Proceed` 确认后随 `spec.md` 一次性无损拆盘：
 
 ```markdown
 # NN: <一句话标题>
@@ -89,11 +90,15 @@ Status: todo
 Mode: AFK | HITL
 Blocked by: none
 
-## What to Build
-1–2 句话说清本票交付的端到端行为，以及完工后可独立验证/演示的结果。
+## 需求目标
+1–2 句话说清本票交付的用户可见端到端行为，以及完工后可独立验证/演示的结果。
+
+## 需求细节
+（仅承载本票独占的 /grill-me 交互口径、业务规则与边界约定，逐条无损落位、不写实现；若已被 R# 与 AC 完整覆盖则省略本节）
+- ...
 
 ## References
-- `spec.md`：<相关章节>（User Stories: #1, #2）
+- `spec.md`：R1, R2（无跨票引用可省略）
 - （可选）`<源文档路径>`：<精确章节>
 
 ## Acceptance Criteria
