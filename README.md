@@ -23,9 +23,9 @@
 
 | 技能 | 作用 |
 | :--- | :--- |
-| `/hl-init` | 无损写入极简 `AGENTS.md` 协议（含三轨分流与规划前容量早拦截规则），并在 `.gitignore` 追加 `.scratch/*/walk/`（领域文档与 `.scratch/` 按需懒创建） |
+| `/hl-init` | 无损写入极简 `AGENTS.md` 协议（含三轨分流与规划前容量早拦截规则），并在 `.gitignore` 追加 `.scratch/**/walk/`（领域文档与 `.scratch/` 按需懒创建） |
 | `/hl-spec` | 承接对话（尤其是 `/grill-me` 结论）、早拦截探库结论、原生 `/plan`（自动剥离内部实现细节）或方案文档，在 Antigravity 可执行 Artifact 中以「4 节轻全局 `spec` + 单行拓扑总表 + 分块单票独占细节」统一评审，经行内批注并点 `Proceed` 后一次性无损落盘 `spec.md` 与 `issues/NN-slug.md` |
-| `/hl-implement <票号>` | 跨平台单票执行：先只读核查状态与读齐契约（组合 `/plan` 或 Plan Mode 时可停在单票施工图门禁），放行后切入特性分支、零干扰实现验收、按 `AFK/HITL` 提交，全票完工后归档至 `.scratch/_archive/` |
+| `/hl-implement <票号>` | 跨平台单票执行：先只读核查状态与读齐契约（组合 `/plan` 或 Plan Mode 时可停在单票施工图门禁），放行后切入特性分支（首票自动落契约基线）、零干扰实现验收、按 `AFK/HITL` 提交，全票完工后归档至 `.scratch/_archive/` |
 
 需求澄清复用 `/grill-me`，中档单对话任务直接用 Antigravity 原生 `/plan` + `Proceed`/`/goal`，核心逻辑需严格 TDD 时按需调用 `/tdd`（或在 `/hl-implement` 时显式要求走 `/tdd`），双轴审查按需显式调用 `/code-review`。技能更新后重新拷贝覆盖全局目录即可生效（如全局目录曾拷贝旧版 `hl-tdd-implement`，可一并删除）。
 
@@ -95,8 +95,8 @@ cp -r hl-init hl-spec hl-implement ~/.agents/skills/
 | 已有现成方案文档直接定案拆票 | `/hl-spec docs/方案.md`（或 `@[方案.md]`） |
 | 跑单张常规工单（零干扰） | `/hl-implement 01` |
 | 复杂单票先出内部计划再执行 | `/plan /hl-implement 02`（或 Claude Code 开 Plan Mode 跑 `/hl-implement 02`） |
-| 重型 `AFK` 票持续自动跑通全部验证 | `/goal /hl-implement 02`（Antigravity） |
-| 核心逻辑票需要严格 TDD | `/hl-implement 02`（附一句按 `/tdd` 执行）或直接调用 `/tdd` |
+| 重型 `AFK` 票持续自动跑通全部验证 | `/goal 执行 /hl-implement 02 直至本票 AC 自动验证全绿并完成 AFK 提交`（**仅限 `Mode: AFK`**，Antigravity） |
+| 核心逻辑票需要严格 TDD | `/tdd /hl-implement 02`（或 `/hl-implement 02` 附一句按 TDD 执行） |
 | 忘了上次做到哪张票 | `/hl-implement`（展示进度并推荐下一票，确认后开跑） |
 | 重票复核或合并主分支前双轴审查 | 显式运行 `/code-review HEAD~1` 或 `/code-review main` |
 | 在未装技能的 Agent 中续作 | 说「读 `AGENTS.md`，按协议做 `.scratch/<feat>/issues/01-xxx.md`」 |
