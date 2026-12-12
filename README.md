@@ -77,6 +77,7 @@
 | 复杂单票先审内部施工图再改 | `/plan /hl-implement 02`（Claude Code 可开 Plan Mode 跑 `/hl-implement 02`） |
 | 重型 `AFK` 票无人值守跑通 | `/goal 执行 /hl-implement 02 直至本票 AC 自动验证全绿并完成 AFK 提交`（**仅限 `AFK` 票**） |
 | 核心逻辑票要求严格走 TDD | `/tdd /hl-implement 02`（或附言要求按红绿重构循环执行） |
+| 在未装技能的裸 Agent 续作 | 直接说：「读 `AGENTS.md`，按协议执行 `.scratch/<feat>/issues/01-xxx.md`」 |
 
 ### 3.3 `HITL` 验收、审查与跨端续作
 
@@ -87,7 +88,6 @@
 | 整个 spec 收官总审（推荐） | 在 `feat/<feat>` 分支上运行 `/code-review main @[.scratch/_archive/<feat>/spec.md]` |
 | 核心 / 重型单票复核（可选） | `/code-review <本票提交>~1 @[.scratch/<feat>/issues/02-xxx.md]` |
 | 更严格的代码评审（可选） | 可切换更强的模型（如 Carbon Astra 等），再用 `/code-review` 技能评审代码 |
-| 在未装技能的裸 Agent 续作 | 直接说：「读 `AGENTS.md`，按协议执行 `.scratch/<feat>/issues/01-xxx.md`」 |
 
 **`/code-review` 参数说明**：
 - **第一个参数是比较基点**（分支、提交或标签）。审查范围是基点与 `HEAD` 分叉之后的全部提交加上未跟踪文件；后面可以附 spec 或工单路径作为「需求对照」（Antigravity 里直接 `@` 选文件即可）。不附路径时会按分支名到 `.scratch/` 自动查找，找不到会问你。
