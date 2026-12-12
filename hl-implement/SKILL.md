@@ -28,7 +28,7 @@ disable-model-invocation: true
 
 ## 3. 切入分支、契约基线、零干扰实现与契约验收
 
-1. **切入分支与契约基线**（仓库 `AGENTS.md` 另有分支/提交规定时从其约定）：确保位于特性分支 `feat/<feature-slug>`（当前不在目标分支、需创建或切换分支时，先用 `git status` 核查——若存在本特性契约 `.scratch/<feature-slug>/`、`GLOSSARY.md`、`docs/adr/` 以外的**已跟踪文件**未提交改动，必须先停下向用户确认，严禁强切分支或擅自 `stash`，无关未跟踪文件保留不碰；若目标分支尚不存在且当前不在主分支，先停下确认基准分支）。若检测到 `.scratch/<feature-slug>/spec.md` 尚未被 Git 追踪，先按精确路径暂存 `.scratch/<feature-slug>/`（不含 `walk/`）及本特性新增/更新的 `GLOSSARY.md`、`docs/adr/`，独立提交一笔契约基线（默认 `docs(<feature-slug>)`，仓库规定了提交格式则从其格式），再将目标工单置为 `Status: in-progress`。
+1. **切入分支与契约基线**（仓库 `AGENTS.md` 另有分支/提交规定时从其约定）：确保位于特性分支 `feat/<feature-slug>`（当前不在目标分支、需创建或切换分支时，先用 `git status` 核查——若存在本特性契约 `.scratch/<feature-slug>/`、`GLOSSARY.md`、`docs/adr/` 以外的**已跟踪文件**未提交改动，必须先停下向用户确认，严禁强切分支或擅自 `stash`，无关未跟踪文件保留不碰；若目标分支尚不存在且当前不在主分支，先停下确认基准分支；新建特性分支时顺手用 `git branch --no-merged <主分支> --list "feat/*"` 检查，存在其他未合并的特性分支则在本次汇报中提醒用户，不阻塞）。若检测到 `.scratch/<feature-slug>/spec.md` 尚未被 Git 追踪，先按精确路径暂存 `.scratch/<feature-slug>/`（不含 `walk/`）及本特性新增/更新的 `GLOSSARY.md`、`docs/adr/`，独立提交一笔契约基线（默认 `docs(<feature-slug>)`，仓库规定了提交格式则从其格式），再将目标工单置为 `Status: in-progress`。
 2. **只守外部契约，内部完全放权**：严守 `spec.md`、工单与 ADR 的外部行为契约和验收标准，遵守 `GLOSSARY.md` 术语，不越界实现其他工单；内部模块拆分、数据结构、重构节奏与验证手段由模型结合代码库惯例自主决断（参考 `spec.md` §验证边界 (Seam)，围绕外部可观察行为验证）。若用户组合了 `/tdd` 或要求走 TDD，遵循已加载的 `/tdd` 规约（未加载时按单个外部行为「红 → 绿 → 重构」垂直循环）执行实现。
 3. 仅当发现外部契约缺失/二义或与既有 ADR 冲突时，才停下向用户确认；若拍板结论修改或补充了跨票共享规则、术语或架构决策，须同步回写 `spec.md`（及对应 `GLOSSARY.md` / `docs/adr/`）。
 4. 逐项验证 `## Acceptance Criteria` 及仓库 `AGENTS.md` 规定的必选门禁（跑通相关测试、类型检查、衍生资源同步与构建；前端/UI 票具备浏览器工具时可先做渲染与控制台零报错自检，走查截图可存至 `.scratch/<feature>/walk/`），勾选通过项并在 `## Comments` 追加当日简明记录。不自动调用 `/code-review`。
@@ -46,4 +46,9 @@ disable-model-invocation: true
 
 扫描同一特性下全部 `issues/*.md`，仅当全部为 `done` 时执行：
 1. 将 `spec.md` 置 `Status: done`，将 `.scratch/<feature>/` 移入 `.scratch/_archive/<feature>/` 并按仓库提交格式独立提交归档（确保忽略的 `walk/` 不进暂存区）。
-2. 汇报特性 `<feature-slug>` 收官（特性分支模式下提示合并前可按需显式运行 `/code-review <主分支>`，不自动 merge）。
+2. 汇报特性 `<feature-slug>` 收官，明确告知「⚠️ 全部改动仍在 `feat/<feature-slug>`，尚未合并进 `<主分支>`」（非特性分支模式则略过合并相关内容，仅推荐收官总审）。
+3. **以选择题询问下一步**（平台支持提问/选择框工具时使用选择框，否则在回复末尾列出编号选项并停止等待），选项：
+   - **（推荐）先做收官总审**：给出可直接复制的 `/code-review <基点> .scratch/_archive/<feature-slug>/spec.md`（基点：特性分支模式下为主分支，否则为契约基线提交的父提交）后停止；不自行调用 `/code-review`。同时附上可直接复制的合并指令（含完整分支名）：「把 `feat/<feature-slug>` 合并进 `<主分支>`」及对应 git 命令。告知用户：审查建议在新会话进行，审查发现在特性分支上直接修复提交即可，无须重开工单；审完后在任意会话发送该合并指令，或直接运行合并命令。
+   - **直接合并进主分支**：仓库 `AGENTS.md` 规定走 PR 流程时，只推送特性分支并提示发起 PR；否则执行 `git switch <主分支>; git merge --no-ff feat/<feature-slug>`，有冲突立即停下并向用户确认，不擅自解决冲突、不推送、不删分支。
+   - **稍后处理**：保留特性分支，再次给出合并命令后停止。
+4. 未经用户在第 3 步明确选择合并，严禁 merge。

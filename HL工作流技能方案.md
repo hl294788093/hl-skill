@@ -65,7 +65,14 @@ flowchart TD
     AutoDone --> More{"全票 done？"}
     ManualDone --> More
     More -->|"否"| WaitNext["停止，等待指定下一票"]
-    More -->|"是"| Archive["spec 置 done → 移入 .scratch/_archive/ 提交 → 提示显式 /code-review &lt;主分支&gt;"]
+    More -->|"是"| Archive["spec 置 done → 移入 .scratch/_archive/ 提交 → 告知未合并"]
+    Archive --> Ask{"选择框：下一步？"}
+    Ask -->|"（推荐）收官总审"| FinalReview["给出 /code-review 与合并指令，用户新开会话显式审查"]
+    FinalReview -->|"有问题"| FinalFix["特性分支直接修复提交（无须重开工单）"]
+    FinalFix --> FinalReview
+    FinalReview -->|"通过，任意会话发送合并指令"| Merge["合并进主分支（PR 流程则推送并提示发 PR）"]
+    Ask -->|"直接合并"| Merge
+    Ask -->|"稍后处理"| Later["保留分支；下次新建特性分支时再提醒"]
 ```
 
 ---
