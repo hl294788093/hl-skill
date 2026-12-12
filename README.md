@@ -66,6 +66,7 @@
 | 跨天大需求从零深挖并拆票 | `/grill-me` 拍板边界 → `/hl-spec`（侧栏批注后点 `Proceed` 落盘） |
 | 已有现成方案文档直接拆票 | `/hl-spec docs/方案.md`（或 `@[方案.md]`） |
 | `/plan` 早拦截后转正式拆票 | 直接在同一会话输入 `/hl-spec`（自动复用探库结论并剥离代码细节） |
+| 拆票完成后、开始执行前（可选） | 可自行切换更强的模型（如 Carbon Astra 等），评审并修改拆票方案，确认无误后再开始执行 |
 
 ### 3.2 单票执行与进阶组合
 
@@ -85,6 +86,7 @@
 | `HITL` 票人工走查确认通过 | `/hl-implement 02 确认通过`（补勾人工项、置 `done` 并与本地存档点 `--amend` 合流） |
 | 整个 spec 收官总审（推荐） | 在 `feat/<feat>` 分支上运行 `/code-review main @[.scratch/_archive/<feat>/spec.md]` |
 | 核心 / 重型单票复核（可选） | `/code-review <本票提交>~1 @[.scratch/<feat>/issues/02-xxx.md]` |
+| 更严格的代码评审（可选） | 可切换更强的模型（如 Carbon Astra 等），再用 `/code-review` 技能评审代码 |
 | 在未装技能的裸 Agent 续作 | 直接说：「读 `AGENTS.md`，按协议执行 `.scratch/<feat>/issues/01-xxx.md`」 |
 
 **`/code-review` 参数说明**：
