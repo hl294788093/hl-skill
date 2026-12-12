@@ -8,12 +8,13 @@
 ## 1. 三条设计原则（按优先级排序）
 
 1. **只定工作流与契约，不干扰强模型编码发挥**
-   - `spec.md` 与工单只锁外部可观察行为、业务规则、跨边界协议与验收标准；内部模块拆分、数据结构、重构节奏与验证层次完全放权，单票执行前由各平台模型自行规划发挥。
+   - `spec.md` 与工单只锁外部可观察行为、业务规则、跨边界协议与验收标准；内部模块拆分、数据结构、重构节奏与验证层次完全放权，单票执行前由各平台模型自行规划发挥。唯一例外是用户明确拍板的跨票架构契约（模块物理隔离目录与依赖方向、跨票共享的核心归一化 Schema / 状态机），须落位 `R#` / `Seam` / `ADR`。
    - `/tdd`、`/code-review` 与原生 `/plan`、`/goal` 正交组合，由用户按需显式调用，绝不内置捆绑或自动触发。
 2. **最大化原生能力，壳子极致轻量**
    - 遵循 Matt Pocock `writing-for-agents` 的反膨胀原则：消除跨文件重复（SSOT）、消除否定式废话与强模型默认已懂的 No-ops、清理历史兼容沉积。
    - **前期定票优先吃满 Antigravity 原生能力**（单对话中档任务直接走 `/plan` + `Proceed`/`/goal`，零 `.scratch` 文档；`hl-spec` 借用可执行 Artifact 侧栏行内批注 + `Proceed` 门禁）；**执行期保持跨平台通用**（`AGENTS.md` 与 `.scratch/` 为纯 Markdown 契约）。
    - 3 个技能全设 `disable-model-invocation: true`（零常驻上下文税）；仓库 `AGENTS.md` 压到 10 行级；`GLOSSARY.md`、`docs/adr/`、`.scratch/` 按需懒创建。
+   - **让渡仓库约定**：目标仓库 `AGENTS.md` 另有分支、提交格式、`--amend` 禁用或必选门禁等规定时，技能默认行为让位于仓库约定。
 3. **工程方法论内核取精对齐 Matt Pocock（与 1、2 冲突时果断舍弃）**
    - **保留内核**：先探代码库、纯需求外部契约（4 节轻全局 `spec.md` + `R1/R2` 全局锚点 + 1–3 行高层 Seam）、Tracer Bullet 垂直切片 + 单上下文窗口粒度 + `Blocked by` DAG + 破坏性迁移期 expand–contract、Artifact 评审门禁、`domain-modeling` 术语与三条件 ADR、按需 `/tdd` 与 `/code-review`。
    - **基于原则 1 & 2 舍弃**：
@@ -64,7 +65,7 @@ flowchart TD
     AutoDone --> More{"全票 done？"}
     ManualDone --> More
     More -->|"否"| WaitNext["停止，等待指定下一票"]
-    More -->|"是"| Archive["spec 置 done → 移入 .scratch/_archive/ 提交 → 提示显式 /code-review main"]
+    More -->|"是"| Archive["spec 置 done → 移入 .scratch/_archive/ 提交 → 提示显式 /code-review &lt;主分支&gt;"]
 ```
 
 ---
@@ -77,7 +78,7 @@ flowchart TD
 
 ### 3.2 `.scratch/<feature>/spec.md`（4 节轻全局需求契约）
 
-由 [`hl-spec/SKILL.md`](hl-spec/SKILL.md) 经阶段一可执行 Artifact（表块分离：4 节 `spec` + 单行拓扑总表 + 分块单票明细）评审确认后，在阶段二随工单一次性无损落盘：`背景与目标` / `全局规则与外部契约`（`R1` / `R2` 编号，仅放跨票共享规则，不锁内部实现）/ `验证边界 (Seam)`（1–3 行）/ `不做范围与已否决项`。
+由 [`hl-spec/SKILL.md`](hl-spec/SKILL.md) 经阶段一可执行 Artifact（表块分离：4 节 `spec` + 单行拓扑总表 + 分块单票明细）评审确认后，在阶段二随工单一次性无损落盘：`背景与目标` / `全局规则与外部契约`（`R1` / `R2` 编号，仅放跨票共享规则与用户拍板的跨票架构契约，不锁单票内部实现）/ `验证边界 (Seam)`（1–3 行）/ `不做范围与已否决项`。
 
 ### 3.3 `.scratch/<feature>/issues/NN-<slug>.md`（自包含纯需求垂直切片工单）
 
