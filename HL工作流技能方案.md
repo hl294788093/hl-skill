@@ -38,11 +38,11 @@ flowchart TD
 
     Route -->|"中上需求"| Grill{"需求是否清晰？"}
     Grill -->|"否"| DoGrill["/grill-me"]
-    DoGrill --> BigCheck{"是否一眼确定为跨天大需求？"}
+    DoGrill --> BigCheck{"是否一眼确定为跨天/多会话大需求？"}
     Grill -->|"是（或已有方案文档）"| BigCheck
 
     BigCheck -->|"否（中档/不确定）"| NativePlan["/plan 探库 → 按 AGENTS.md 早拦截容量评估"]
-    NativePlan --> Cap{"明确 3+ 独立阶段 / 跨天 / 跨 Agent？"}
+    NativePlan --> Cap{"明确 3+ 独立阶段 / 跨天/多会话（单会话装不下）？"}
     Cap -->|"否（宽松放行）"| SingleConv["单对话原生闭环：Plan Artifact → Proceed / /goal（零 .scratch）"]
     SingleConv --> DoneFast
     Cap -->|"是（聊天 3–5 行早拦截）"| Override{"用户强制单对话？"}
@@ -81,7 +81,7 @@ flowchart TD
 
 ### 3.1 `AGENTS.md`（约 10 行，跨工具通用）
 
-由 [`hl-init/SKILL.md`](hl-init/SKILL.md) 幂等写入，仅含三轨分流与规划前容量早拦截（高门槛 3+ 独立阶段/跨天/跨 Agent、单票规划豁免）、领域文档懒读与 ADR 冲突必提、外部契约优先、一票一跑与 AFK/HITL/归档闭环，零技术栈约束。
+由 [`hl-init/SKILL.md`](hl-init/SKILL.md) 幂等写入，仅含三轨分流与规划前容量早拦截（高门槛 3+ 独立阶段/跨天/多会话、单票规划豁免；`hl-spec` 对称反向拦截）、领域文档懒读与 ADR 冲突必提、外部契约优先、一票一跑与 AFK/HITL/归档闭环，零技术栈约束。
 
 ### 3.2 `.scratch/<feature>/spec.md`（4 节轻全局需求契约）
 

@@ -14,7 +14,7 @@
 | :--- | :--- | :--- | :--- |
 | **小需求** | 小修小补、单点明确 Bug | 直接对话修改并验证（轻轨，免规划） | 零 `.scratch` 文档 |
 | **中需求**<br>（或大小不明） | 单会话可闭环；不确定体量时也优先走此轨 | 按需 `/grill-me` → 原生 `/plan`（探库后自动评估容量：常规直接 `Proceed` 或 `/goal`；超载则 3–5 行早拦截提示转大需求） | 常规零 `.scratch` 文档 |
-| **大需求** | 明确 3+ 独立阶段、跨天推进、或需跨 Agent 接力 | `/grill-me` → `/hl-spec`（Artifact 侧栏批注 → `Proceed` 一次性落盘）→ `/hl-implement <票号>` 逐票推进 | `.scratch/<feat>/spec.md`<br>+ `issues/NN-slug.md` |
+| **大需求** | 明确 3+ 独立阶段，或跨天/多会话推进（单会话装不下） | `/grill-me` → `/hl-spec`（Artifact 侧栏批注 → `Proceed` 一次性落盘）→ `/hl-implement <票号>` 逐票推进 | `.scratch/<feat>/spec.md`<br>+ `issues/NN-slug.md` |
 
 ---
 
@@ -26,7 +26,7 @@
  │
  ├─ 中需求：按需 /grill-me → /plan 容量评估
  │   ├─ 单会话可闭环 → Proceed / /goal 完成
- │   └─ 3+ 阶段/跨天 → 早拦截提示转 /hl-spec
+ │   └─ 3+ 阶段/跨天/多会话 → 早拦截提示转 /hl-spec
  │
  └─ 大需求：按需 /grill-me → 进入下方拆票闭环
      │
@@ -63,7 +63,7 @@
 | 场景 | 指令 / 做法 |
 | :--- | :--- |
 | 新项目首次接入工作流 | `/hl-init`（无损写入约 10 行 `AGENTS.md` 协议与 `.gitignore`） |
-| 跨天大需求从零深挖并拆票 | `/grill-me` 拍板边界 → `/hl-spec`（侧栏批注后点 `Proceed` 落盘） |
+| 跨天/多会话大需求从零深挖并拆票 | `/grill-me` 拍板边界 → `/hl-spec`（侧栏批注后点 `Proceed` 落盘） |
 | 已有现成方案文档直接拆票 | `/hl-spec docs/方案.md`（或 `@[方案.md]`） |
 | `/plan` 早拦截后转正式拆票 | 直接在同一会话输入 `/hl-spec`（自动复用探库结论并剥离代码细节） |
 | 拆票完成后、开始执行前（可选） | 可自行切换更强的模型（如 Carbon Astra 等），评审并修改拆票方案，确认无误后再开始执行 |
