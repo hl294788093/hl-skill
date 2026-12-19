@@ -70,12 +70,14 @@
 
 ### 3.2 单票执行与进阶组合
 
+> `/hl-spec` 落盘后的工单总表会逐票给出 `推荐执行` 指令与简短理由，可直接复制运行；也可按需自由替换组合：
+
 | 场景 | 指令 / 做法 |
 | :--- | :--- |
 | 查看当前进度 / 忘了做到哪张票 | `/hl-implement`（只读展示进度并推荐下一票，确认后再跑） |
 | 跑单张常规工单（零干扰） | `/hl-implement 01` |
 | 复杂单票先审内部施工图再改 | `/plan /hl-implement 02`（Claude Code 可开 Plan Mode 跑 `/hl-implement 02`） |
-| 重型 `AFK` 票无人值守跑通 | `/goal 执行 /hl-implement 02 直至本票 AC 自动验证全绿并完成 AFK 提交`（**仅限 `AFK` 票**） |
+| 重型 `AFK` 票无人值守跑通 | `/goal /hl-implement 02`（**仅限 `AFK` 票**；也可附「直至本票 AC 自动验证全绿并完成 AFK 提交」） |
 | 核心逻辑票要求严格走 TDD | `/tdd /hl-implement 02`（或附言要求按红绿重构循环执行） |
 | 在未装技能的裸 Agent 续作 | 直接说：「读 `AGENTS.md`，按协议执行 `.scratch/<feat>/issues/01-xxx.md`」 |
 
@@ -103,7 +105,7 @@
 | 技能 | 核心职责 |
 | :--- | :--- |
 | `/hl-init` | 幂等写入极简 `AGENTS.md`（三轨分流 + 容量早拦截 + 一票一跑）与 `.gitignore`（`.scratch/**/walk/`） |
-| `/hl-spec` | 以「4 节轻全局 `spec` + 单行拓扑总表 + 分块单票明细」生成可执行 Artifact 供批注，点 `Proceed` 后一次性落盘 |
+| `/hl-spec` | 以「4 节轻全局 `spec` + 单行拓扑总表 + 分块单票明细」生成可执行 Artifact 供批注，点 `Proceed` 后一次性落盘并输出含逐票推荐指令的工单总表 |
 | `/hl-implement` | 只读核查与可选单票规划 → 切入 `feat/<feat>`（首票自动落契约基线）→ 零干扰实现验收 → `AFK/HITL` 提交与归档 |
 
 将 `hl-init`、`hl-spec`、`hl-implement` 手动拷贝到所用 Agent 的全局技能目录即可（迭代更新后重新拷贝覆盖）。以 Antigravity（`~/.gemini/config/skills/`）为例：
