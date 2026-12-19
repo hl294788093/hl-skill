@@ -3,7 +3,7 @@
 轻量级跨模型编码工作流：**只锁外部需求契约，内部实现完全放权给强模型；零常驻上下文税，按大 / 中 / 小需求三轨分流。**
 
 - **本仓内置技能（3 个）**：`/hl-init`、`/hl-spec`、`/hl-implement`（均设 `disable-model-invocation: true`，零常驻上下文税）
-- **平台原生指令**：Antigravity `/plan`、`/goal`（或 Claude Code `Plan Mode`）
+- **平台原生指令**：Antigravity `/plan`、`/goal`、`/boost`（或 Claude Code `Plan Mode`）
 - **正交可选技能**（按需独立安装与显式调用）：`/grill-me`（需求深挖）、`/tdd`（红绿重构）、`/code-review`（双轴审查）
 
 ---
@@ -79,6 +79,7 @@
 | 复杂单票先审内部施工图再改 | `/plan /hl-implement 02`（Claude Code 可开 Plan Mode 跑 `/hl-implement 02`） |
 | 重型 `AFK` 票无人值守跑通 | `/goal /hl-implement 02`（**仅限 `AFK` 票**；也可附「直至本票 AC 自动验证全绿并完成 AFK 提交」） |
 | 核心逻辑票要求严格走 TDD | `/tdd /hl-implement 02`（或附言要求按红绿重构循环执行） |
+| 高难核心/高风险票深度攻坚 | `/boost /hl-implement 02`（深度思考 + 多视角严格验证；克制使用，仅给最难核心票） |
 | 在未装技能的裸 Agent 续作 | 直接说：「读 `AGENTS.md`，按协议执行 `.scratch/<feat>/issues/01-xxx.md`」 |
 
 ### 3.3 `HITL` 验收、审查与跨端续作

@@ -9,7 +9,7 @@
 
 1. **只定工作流与契约，不干扰强模型编码发挥**
    - `spec.md` 与工单只锁外部可观察行为、业务规则、跨边界协议与验收标准；内部模块拆分、数据结构、重构节奏与验证层次完全放权，单票执行前由各平台模型自行规划发挥。唯一例外是用户明确拍板的跨票架构契约（模块物理隔离目录与依赖方向、跨票共享的核心归一化 Schema / 状态机），须落位 `R#` / `Seam` / `ADR`。
-   - `/tdd`、`/code-review` 与原生 `/plan`、`/goal` 正交组合，由用户按需显式调用，绝不内置捆绑或自动触发。
+   - `/tdd`、`/code-review` 与原生 `/plan`、`/goal`、`/boost` 正交组合，由用户按需显式调用，绝不内置捆绑或自动触发。
 2. **最大化原生能力，壳子极致轻量**
    - 遵循 Matt Pocock `writing-for-agents` 的反膨胀原则：消除跨文件重复（SSOT）、消除否定式废话与强模型默认已懂的 No-ops、清理历史兼容沉积。
    - **前期定票优先吃满 Antigravity 原生能力**（单对话中档任务直接走 `/plan` + `Proceed`/`/goal`，零 `.scratch` 文档；`hl-spec` 借用可执行 Artifact 侧栏行内批注 + `Proceed` 门禁）；**执行期保持跨平台通用**（`AGENTS.md` 与 `.scratch/` 为纯 Markdown 契约）。
@@ -54,7 +54,7 @@ flowchart TD
     Gate -->|"行内批注"| SpecS1
     Gate -->|"Proceed"| SpecS2["/hl-spec 阶段二：一次性落盘 .scratch/spec.md + issues/01..NN.md → 停止"]
 
-    SpecS2 --> Exec["跨平台 /hl-implement <票号>（先只读核查与读契约；复杂票配 /plan，重型 AFK 配 /goal，需 TDD 配 /tdd）"]
+    SpecS2 --> Exec["跨平台 /hl-implement <票号>（先只读核查与读契约；复杂票配 /plan，重型 AFK 配 /goal，需 TDD 配 /tdd，高难核心配 /boost）"]
     Exec --> Mode{"本票 Mode"}
     Mode -->|"AFK"| AutoDone["Status: done → git commit → 停止"]
     Mode -->|"HITL"| WaitReview["Status: review → 存档 commit → 等确认"]
